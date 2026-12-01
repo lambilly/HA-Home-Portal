@@ -1,0 +1,17 @@
+# 密钥与本地配置
+secrets.yaml
+
+# 工作目录（不入库）
+backups/
+.workbuddy/
+.tmp/
+
+# 厂商硬件文档（版权原因不入库，README 附官网指引）
+docs/hardware/
+
+# Python
+__pycache__/
+*.pyc
+
+# 备份残留
+*.bak*

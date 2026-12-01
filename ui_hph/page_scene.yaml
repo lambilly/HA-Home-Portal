@@ -1,0 +1,343 @@
+# ==========================================================
+# 二级页：场景（2 列 × 3 行，几何同灯光三级客厅格子：226×77，x=10/244，y=52/137/222）
+#   第一行：离家 / 休息；第二行：语音 / 电视；第三行：感应 / 窗帘
+#   电视/窗帘与 HA 中控右侧边栏同源：
+#     电视 = switch.dian_shi_kai_guan（toggle，主题绿 0x59D98B，图标 television/television-off）
+#     窗帘 = switch.curtain_auto 窗帘自动（toggle，反转：关=整卡黄色高亮 / 开=图标与横线同为黄，图标 window-shutter-auto）
+#   感应键「感应」文字后跟小字显示当前关闭的房间（主卧/书房/次卧 拼接，如 主卧书房）；全开/全关不显示
+#   六键六色互不相同：离家红 0xFF5252 / 休息紫 0xB39DFF / 电视绿 0x59D98B
+#     / 语音粉 0xFF7EB3 / 感应橙 0xFFA726 / 窗帘黄 0xFFD54F
+#   非激活态图标与横线同色：电视关=绿、窗帘开=黄；激活态整卡高亮 + 横线白/图标白
+#   卡内：顶部横线 108×3 y=4（状态指示）、图标 36px 居中 x=-46、文字 ui_font_large 居中 x=32
+#   点按发 state/set，HA 侧 hph_control_bridge 白名单桥接；状态由数据帧 sc_tv / sc_cau 驱动
+#   右上角显示时间；当前状态由按键颜色高亮反应（见 ui_common.yaml）
+# ==========================================================
+
+lvgl:
+  pages:
+    - id: scene_page
+      width: 480
+      height: 320
+      bg_color: 0x0A0F18
+      scrollable: false
+      scrollbar_mode: "OFF"
+      on_load:
+        - lambda: 'id(hph_current_page) = 255;'   # 离开重刷新页：置哨兵停后台 interval
+      widgets:
+        # ---------------- 第一行：无容器 ----------------
+        - button:
+            align: top_left
+            x: 8
+            y: 4
+            width: 52
+            height: 36
+            bg_color: 0x1B3A5E
+            border_width: 0
+            outline_width: 0
+            radius: 8
+            on_press:
+              - lvgl.page.show: home_page
+            widgets:
+              - label:
+                  align: center
+                  text: "\U000F0141"
+                  text_font: mdi_icons_36
+                  text_color: 0xFFD54F
+
+        # 页面标题（返回键右侧，颜色同首页按键）
+        - label:
+            align: top_left
+            x: 68
+            y: 12
+            text: "快捷"
+            text_font: ui_font_medium
+            text_color: 0xFFD54F
+        - label:
+            id: scene_datetime
+            align: top_mid
+            y: 14
+            text: "21:00"
+            text_font: ui_font_medium
+            text_color: 0xFFFFFF
+        - label:
+            id: scene_datetime_weather
+            align: top_right
+            x: -12
+            y: 14
+            text: "--"
+            text_font: ui_font_notify_sm
+            text_color: 0xFFFFFF
+
+        # ---------------- 第一行左：离家（红） ----------------
+        - button:
+            id: scene_btn_away
+            x: 10
+            y: 52
+            width: 226
+            height: 77
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "script.hph_scene_away"
+                  service: "script/turn_on"
+                  data: "{}"
+            widgets:
+              - obj:
+                  id: scene_line_away
+                  align: left_mid
+                  x: 0
+                  width: 4
+                  height: 44
+                  radius: 4
+                  bg_color: 0xFF5252
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  id: scene_icon_away
+                  align: left_mid
+                  x: 24
+                  text: "\U000F0A48"
+                  text_font: mdi_icons_36
+                  text_color: 0xFF5252
+              - label:
+                  id: scene_text_away
+                  align: left_mid
+                  x: 76
+                  text: "离家"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        # 第一行右：休息（紫）
+        - button:
+            id: scene_btn_rest
+            x: 244
+            y: 52
+            width: 226
+            height: 77
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "script.hph_scene_rest"
+                  service: "script/turn_on"
+                  data: "{}"
+            widgets:
+              - obj:
+                  id: scene_line_rest
+                  align: left_mid
+                  x: 0
+                  width: 4
+                  height: 44
+                  radius: 4
+                  bg_color: 0xB39DFF
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  id: scene_icon_rest
+                  align: left_mid
+                  x: 24
+                  text: "\U000F0594"
+                  text_font: mdi_icons_36
+                  text_color: 0xB39DFF
+              - label:
+                  id: scene_text_rest
+                  align: left_mid
+                  x: 76
+                  text: "休息"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        # 第二行右：电视（绿 0x59D98B）
+        - button:
+            id: scene_btn_tv
+            x: 244
+            y: 137
+            width: 226
+            height: 77
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "switch.dian_shi_kai_guan"
+                  service: "switch/toggle"
+                  data: "{}"
+            widgets:
+              - obj:
+                  id: scene_line_tv
+                  align: left_mid
+                  x: 0
+                  width: 4
+                  height: 44
+                  radius: 4
+                  bg_color: 0x59D98B
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  id: scene_icon_tv
+                  align: left_mid
+                  x: 24
+                  text: "\U000F083B"
+                  text_font: mdi_icons_36
+                  text_color: 0x59D98B
+              - label:
+                  id: scene_text_tv
+                  align: left_mid
+                  x: 76
+                  text: "电视"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        # ---------------- 第二行左：语音（粉，反转：关=激活） ----------------
+        - button:
+            id: scene_btn_voice
+            x: 10
+            y: 137
+            width: 226
+            height: 77
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "script.hph_scene_voice"
+                  service: "script/turn_on"
+                  data: "{}"
+            widgets:
+              - obj:
+                  id: scene_line_voice
+                  align: left_mid
+                  x: 0
+                  width: 4
+                  height: 44
+                  radius: 4
+                  bg_color: 0xFF7EB3
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  id: scene_icon_voice
+                  align: left_mid
+                  x: 24
+                  text: "\U000F00E6"
+                  text_font: mdi_icons_36
+                  text_color: 0xFF7EB3
+              - label:
+                  id: scene_text_voice
+                  align: left_mid
+                  x: 76
+                  text: "语音"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        # 第三行左：感应（橙，反转：关=激活）
+        - button:
+            id: scene_btn_motion
+            x: 10
+            y: 222
+            width: 226
+            height: 77
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "script.hph_scene_motion"
+                  service: "script/turn_on"
+                  data: "{}"
+            widgets:
+              - obj:
+                  id: scene_line_motion
+                  align: left_mid
+                  x: 0
+                  width: 4
+                  height: 44
+                  radius: 4
+                  bg_color: 0xFFA726
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  id: scene_icon_motion
+                  align: left_mid
+                  x: 24
+                  text: "\U000F0D91"
+                  text_font: mdi_icons_36
+                  text_color: 0xFFA726
+              - label:
+                  id: scene_text_motion
+                  align: left_mid
+                  x: 76
+                  text: "感应"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+              # 关闭房间小字：跟在「感应」后面（主卧/书房/次卧 拼接，如「主卧书房」），全开/全关隐藏，文本由 ui_common 刷新
+              # 右移 5px（x117），底边与「感应」底边对齐（y+4），颜色保持灰蓝（默认灰蓝/激活白，由 ui_common 刷新）
+              - label:
+                  id: scene_badge_motion_txt
+                  align: left_mid
+                  x: 117
+                  y: 4
+                  text: ""
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+
+        # 第三行右：窗帘 = 窗帘自动（黄 0xFFD54F，反转：关=整卡高亮 / 开=黄图标+黄横线）
+        - button:
+            id: scene_btn_cau
+            x: 244
+            y: 222
+            width: 226
+            height: 77
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "switch.curtain_auto"
+                  service: "switch/toggle"
+                  data: "{}"
+            widgets:
+              - obj:
+                  id: scene_line_cau
+                  align: left_mid
+                  x: 0
+                  width: 4
+                  height: 44
+                  radius: 4
+                  bg_color: 0xFFD54F
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  id: scene_icon_cau
+                  align: left_mid
+                  x: 24
+                  text: "\U000F1BA3"
+                  text_font: mdi_icons_36
+                  text_color: 0xFFD54F
+              - label:
+                  id: scene_text_cau
+                  align: left_mid
+                  x: 76
+                  text: "窗帘"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF

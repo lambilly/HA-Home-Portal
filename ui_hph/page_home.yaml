@@ -1,0 +1,304 @@
+# ==========================================================
+# 一级首页：顶部状态栏 + 2 行 6 图标（2×3）
+#   第一行：概览 / 快捷(原场景) / 音乐；第二行：空调 / 灯光 / 窗帘
+#   顶栏：左「天气温度」/ 中「日期 + 时间」整体居中（彼此间距 5px，同电池-WIFI）/ 右「电池 + WIFI」（间距 5px）
+#   六宫格：大图标居中 + 小字名称，无说明文字
+# ==========================================================
+
+lvgl:
+  pages:
+    - id: home_page
+      width: 480
+      height: 320
+      bg_color: 0x0A0F18
+      scrollable: false
+      scrollbar_mode: "OFF"
+      on_load:
+        - lambda: 'id(hph_current_page) = 255;'   # 离开重刷新页：置哨兵停后台 interval
+      widgets:
+        # ---------------- 第一行：左「天气温度」/ 中「日期 + 时间」/ 右「电池 + WIFI」 ----------------
+        # 天气温度左上 x=16（限宽 100 CLIP，防长文本压到中间日期）
+        # 日期+时间作为整体居中且无间距：总宽 122+42=164，起点(480-164)/2=158
+        #   日期 top_mid x=-21（中心219，左缘158）；时间 top_mid x=61（中心301，左缘280）；两者无缝相接
+        # 右侧为 WIFI + battery-high/medium/low + 线性电量百分比（具体定位见下方右侧 widget 注释）
+        - label:
+            id: home_weather_top
+            align: top_left
+            x: 16
+            y: 15
+            width: 100
+            long_mode: CLIP
+            text: "--"
+            text_font: ui_font_notify_sm
+            text_color: 0xFFFFFF
+        - label:
+            id: home_date_label
+            align: top_mid
+            x: -21
+            y: 14
+            text: "2026年11月26日"
+            text_font: ui_font_medium
+            text_color: 0xFFFFFF
+        - label:
+            id: home_datetime
+            align: top_mid
+            x: 61
+            y: 14
+            text: "07:59"
+            text_font: ui_font_medium
+            text_color: 0xFFFFFF
+        # 顶栏右侧从左到右：WIFI — 2px — 电池图标 — 0px — 电量百分比（贴右缘 12px）
+        # 初始按 90%（两位数）定位；运行时 ui_common 按百分比位数动态重排
+        # 电池图标已按字形右侧 5px 空白补偿 +4px，使图标墨迹与数字墨迹间留 2px
+        - label:
+            id: home_wifi_icon
+            align: top_right
+            x: -64
+            y: 16
+            text: "\U000F05A9"
+            text_font: mdi_icons_20
+            text_color: 0xFFFFFF
+        - label:
+            id: home_battery_icon
+            align: top_right
+            x: -42
+            y: 16
+            text: "\U000F12A3"
+            text_font: mdi_icons_20
+            text_color: 0xFFFFFF
+        - label:
+            id: home_battery_pct
+            align: top_right
+            x: -12
+            y: 14
+            text: "90%"
+            text_font: ui_font_medium
+            text_color: 0xFFFFFF
+
+        # ---------------- 第一行 ----------------
+        - button:
+            x: 167
+            y: 52
+            width: 146
+            height: 126
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: scene_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 4
+                  width: 116
+                  height: 4
+                  radius: 4
+                  bg_color: 0xFFD54F
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -6
+                  text: "\U000F0826"
+                  text_font: mdi_icons_44
+                  text_color: 0xFFD54F
+              - label:
+                  align: center
+                  y: 34
+                  text: "快捷"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        - button:
+            x: 167
+            y: 186
+            width: 146
+            height: 126
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            # 短按进灯光页；长按关全屋灯（长按释放仍触发 click，用标志拦截）
+            on_press:
+              - lambda: id(hph_light_longpress) = false;
+            on_long_press:
+              - lambda: id(hph_light_longpress) = true;
+              - script.execute:
+                  id: hph_set
+                  entity: "light.quan_wu_deng_guang"
+                  service: "light/turn_off"
+                  data: "{}"
+            on_click:
+              - if:
+                  condition:
+                    lambda: return id(hph_light_longpress);
+                  then:
+                    - lambda: id(hph_light_longpress) = false;
+                  else:
+                    - lvgl.page.show: light_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 4
+                  width: 116
+                  height: 4
+                  radius: 4
+                  bg_color: 0xFFA726
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -6
+                  text: "\U000F06E8"
+                  text_font: mdi_icons_44
+                  text_color: 0xFFA726
+              - label:
+                  align: center
+                  y: 34
+                  text: "灯光"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        - button:
+            x: 324
+            y: 186
+            width: 146
+            height: 126
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: curtain_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 4
+                  width: 116
+                  height: 4
+                  radius: 4
+                  bg_color: 0xB39DFF
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -6
+                  text: "\U000F1846"
+                  text_font: mdi_icons_44
+                  text_color: 0xB39DFF
+              - label:
+                  align: center
+                  y: 34
+                  text: "窗帘"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        # ---------------- 第二行 ----------------
+        - button:
+            x: 10
+            y: 186
+            width: 146
+            height: 126
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: climate_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 4
+                  width: 116
+                  height: 4
+                  radius: 4
+                  bg_color: 0x4FC3F7
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -6
+                  text: "\U000F001B"
+                  text_font: mdi_icons_44
+                  text_color: 0x4FC3F7
+              - label:
+                  align: center
+                  y: 34
+                  text: "空调"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        - button:
+            x: 324
+            y: 52
+            width: 146
+            height: 126
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: music_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 4
+                  width: 116
+                  height: 4
+                  radius: 4
+                  bg_color: 0xFF7EB3
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -6
+                  text: "\U000F075A"
+                  text_font: mdi_icons_44
+                  text_color: 0xFF7EB3
+              - label:
+                  align: center
+                  y: 34
+                  text: "音乐"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        - button:
+            x: 10
+            y: 52
+            width: 146
+            height: 126
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: overview_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 4
+                  width: 116
+                  height: 4
+                  radius: 4
+                  bg_color: 0x59D98B
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -6
+                  text: "\U000F0FB0"
+                  text_font: mdi_icons_44
+                  text_color: 0x59D98B
+              - label:
+                  align: center
+                  y: 34
+                  text: "概览"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF

@@ -1,0 +1,33 @@
+# ==========================================================
+# HPH (HA Home Portal) — HA 侧 TTS 播报脚本
+#   部署到 W:/packages/hph_tts.yaml（configuration.yaml 已启用 packages）
+#   统一入口：script.hph_tts_speak，传入 message 即播报
+#   TTS 引擎：tts.edge_tts（在 HA UI 里配好的语音）
+#   播放目标：HPH 屏自身的 media_player（ha-home-portal.yaml 内联激活）
+#            固件 media_player name "HPH Speaker" → HA 实体 media_player.hph_speaker
+#            调用时可传 media_player 覆盖为其它播放器
+# ==========================================================
+script:
+  hph_tts_speak:
+    alias: "HPH: 屏幕 TTS 播报"
+    description: "传入 message，用 Edge TTS 在 HPH 屏喇叭上播报"
+    fields:
+      message:
+        name: 播报内容
+        description: 要朗读的文字
+        required: true
+        example: "主人，晚上好"
+      media_player:
+        name: 播放设备
+        description: "HA 的 media_player 实体；不填则用 HPH 屏自身喇叭"
+        required: false
+        default: "media_player.hph_speaker"
+        example: "media_player.hph_speaker"
+    sequence:
+      - action: tts.speak
+        target:
+          entity_id: tts.edge_tts
+        data:
+          media_player_entity_id: "{{ media_player | default('media_player.hph_speaker') }}"
+          message: "{{ message }}"
+          cache: true

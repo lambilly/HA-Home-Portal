@@ -1,0 +1,153 @@
+# ==========================================================
+# HPH (HA Home Portal) — 屏幕上行控制桥（新增）
+#   屏上按钮发 esphome/ha-home-portal/state/set
+#     载荷 {"entity":"...","service":"light/turn_on","data":{...}}
+#   本包订阅后做双层白名单校验再调用 HA 服务：
+#     · 服务白名单：只允许下列服务，避免把 HA 服务接口整体暴露到 MQTT
+#     · 实体白名单：只允许下列实体，避免任意控制全屋设备
+#   执行结果不需要单独回执：下一帧（5s）数据帧会自然回灌到屏上状态文字
+#
+#   ★ 部署前把 allowed_entities 改成你 HA 里真实的 entity_id
+#     （与 ui_hph/*.yaml 里六页按钮写的 entity 保持一致）
+# ==========================================================
+
+automation:
+  - id: hph_control_bridge
+    alias: "HPH: 屏幕控制请求桥接"
+    description: "订阅 state/set，服务与实体双重白名单校验后调用 HA 服务"
+    mode: queued
+    max: 20
+    triggers:
+      - trigger: mqtt
+        topic: esphome/ha-home-portal/state/set
+    variables:
+      req: "{{ trigger.payload_json | default({}, true) }}"
+      # 屏端为省流量用 light/toggle 这种斜杠写法，HA 服务名要用点分
+      svc: "{{ (req.service | default('')) | replace('/', '.') }}"
+      ent: "{{ req.entity | default('') }}"
+      dat: "{{ req.data | default({}, true) }}"
+      allowed_services:
+        - script.turn_on
+        - scene.turn_on
+        - light.turn_on
+        - light.turn_off
+        - light.toggle
+        - cover.open_cover
+        - cover.close_cover
+        - cover.stop_cover
+        - cover.set_cover_position
+        - climate.turn_on
+        - climate.turn_off
+        - climate.set_temperature
+        - climate.set_hvac_mode
+        - climate.set_fan_mode
+        - media_player.turn_on
+        - media_player.media_play_pause
+        - media_player.media_previous_track
+        - media_player.media_next_track
+        - media_player.volume_set
+        - switch.turn_on
+        - switch.turn_off
+        - switch.toggle
+        - button.press
+      allowed_entities:
+        # 只开一盏灯脚本
+        - script.hph_light_on_one
+        - script.hph_media_cmd
+        # 场景四卡（与中控右列同款）
+        - script.hph_scene_away
+        - script.hph_scene_rest
+        - script.hph_scene_voice
+        - script.hph_scene_motion
+        # 场景页新增两键（与中控右侧边栏同源）：电视开关 / 窗帘自动
+        - switch.dian_shi_kai_guan
+        - switch.curtain_auto
+        # 场景（hph_scenes.yaml 中真实定义）
+        - scene.hph_hui_jia
+        - scene.hph_li_jia
+        - scene.hph_hui_ke
+        - scene.hph_shui_mian
+        # 灯光 6 区 + 全屋组（二级页）
+        - light.ke_ting_deng_guang
+        - light.can_ting_deng_guang
+        - light.zhu_wo_deng_guang
+        - light.ci_wo_deng_guang
+        - light.shu_fang_deng_guang
+        - light.yang_tai_deng_guang
+        - light.quan_wu_deng_guang
+        # 灯光 24 盏单灯（三级页，与 page_light.yaml E[] 表一一对应）
+        - light.leishi_cn_694931244_eps127_s_2_light
+        - light.chu_gui_deng_switch
+        - light.ke_ting_deng_dai_switch
+        - light.giot_cn_1164944634_v8ssm_s_2_light
+        - light.ke_ting_tong_deng_switch
+        - light.yeelink_cn_1080427331_light3_s_2
+        - light.yeelink_cn_1080841090_light3_s_2_2
+        - light.leishi_cn_675034737_eps127_s_2_light
+        - light.can_ting_deng_dai_switch
+        - light.jiu_gui_deng_switch
+        - light.can_ting_tong_deng_switch
+        - light.leishi_cn_572941863_eps127_s_2_light
+        - light.zhu_wo_deng_dai_switch
+        - light.zhu_wo_tong_deng_switch
+        - light.zhu_wo_xuan_guan_deng
+        - light.tuodi_cn_1200065207_tdssd_s_2_light
+        - light.leishi_cn_672677652_eps127_s_2_light
+        - light.tuodi_cn_1200065230_tdssd_s_2_light
+        - light.ci_wo_tong_deng_switch
+        - light.leishi_cn_672663904_eps127_s_2_light
+        - light.tuodi_cn_1200065997_tdssd_s_2_light
+        - light.yeelink_cn_61869209_lamp1_s_2_light
+        - light.yang_tai_deng_dai_switch
+        - light.mrbond_m33a_a862_light
+        # 阳台晾衣架（cover 三动作：上升/下降/暂停）
+        #   xiaomi_home 视图（能力被砍，仅作固件下发意图的入口）
+        - cover.mrbond_cn_648935133_m33a_s_2_airer
+        #   xiaomi_miot 视图（同一台 mrbond.airer.m33a，带 cover.airer.motor_control，支持 open/close/stop）
+        - cover.mrbond_m33a_a862_airer
+        # 窗帘 6 个 + 全屋组
+        - cover.sonoff_100237ed13
+        - cover.ronco_rc120_aef1_curtain
+        - cover.ronco_rc120_aff2_curtain
+        - cover.lumi_hmcn02_ecb8_curtain
+        - cover.ciwo_curtain
+        - cover.shufang_curtain
+        - cover.quan_wu_chuang_lian
+        # 空调 4 台
+        - climate.208907215082288_climate
+        - climate.208907213270301_climate
+        - climate.210006724901473_climate
+        - climate.210006724901502_climate
+        # 音乐
+        - media_player.esplayer_main
+    actions:
+      - choose:
+          # ---------- 设备能力适配（固件只发语义意图，这里落到真正可用的服务） ----------
+          # 晾衣架：xiaomi_home 的 cover 只暴露了精简能力，open/close/stop 全部报
+          #   "does not support action cover.*"。改投同机的 miot 视图实体（带 motor_control）。
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{ ent in ['cover.mrbond_cn_648935133_m33a_s_2_airer',
+                             'cover.mrbond_m33a_a862_airer']
+                     and svc in ['cover.open_cover', 'cover.close_cover', 'cover.stop_cover'] }}
+            sequence:
+              - action: "{{ svc }}"
+                target:
+                  entity_id: cover.mrbond_m33a_a862_airer
+                continue_on_error: true
+          # ---------- 通用通道：服务 + 实体双重白名单 ----------
+          - conditions:
+              - condition: template
+                value_template: "{{ svc in allowed_services and ent in allowed_entities }}"
+            sequence:
+              - action: "{{ svc }}"
+                target:
+                  entity_id: "{{ ent }}"
+                data: "{{ dat }}"
+        default:
+          - action: system_log.write
+            data:
+              level: warning
+              message: >-
+                HPH 控制请求被白名单拒绝: service={{ svc }} entity={{ ent }}

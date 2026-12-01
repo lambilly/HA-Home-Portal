@@ -1,0 +1,24 @@
+# ==========================================================
+# HPH (HA Home Portal) — Lovelace 控制卡片
+#   ⚠ MQTT 手动配置不支持 object_id，entity_id 由「设备名 + 实体名」生成。
+#     旧设备（已改名 HA Home Portal）时期生成的 home_portalha_remote_* 实体 id 由注册表固定，不随设备改名变化；
+#     装载 hph_display_control.yaml / hph_display_online.yaml 后，
+#     请到 开发者工具 → 状态 核对实际 id，再按实际结果替换下方 entity。
+# ==========================================================
+
+type: entities
+title: HA Home Portal
+state_color: true
+entities:
+  - entity: binary_sensor.home_portalha_remote_hph_screen_online
+    name: 屏幕在线
+  - entity: light.home_portalha_remote_screen_power
+    name: 屏幕开关
+  - entity: number.home_portalha_remote_brightness
+    name: 亮度
+  - entity: number.home_portalha_remote_sleep_timeout
+    name: 熄屏超时
+  - entity: switch.home_portalha_remote_auto_sleep
+    name: 自动休眠
+  - entity: sensor.home_portalha_remote_hph_heartbeat
+    name: 心跳（Free Heap）

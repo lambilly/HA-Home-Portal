@@ -1,0 +1,594 @@
+# ==========================================================
+# 三级页：系统（概览菜单「系统」键进入，参照 HSR page_system 移植）
+#   行1 y49 h50 ：系统状态 | 运行时长
+#   行2 y109 h49：SSID | IP
+#   行3 y168 h145：设备信息 | 系统负载 | 网络参数 三列（标题+横线+四行）
+#   左列静态文案；中列/右列为本机数据（uptime/堆/PSRAM/循环/亮度/RSSI/MQTT），
+#   10s 巡检 + 状态签名闸门
+# ==========================================================
+
+lvgl:
+  pages:
+    - id: system_page
+      width: 480
+      height: 320
+      bg_color: 0x0A0F18
+      scrollable: false
+      scrollbar_mode: "OFF"
+      on_load:
+        - lambda: 'id(hph_current_page) = 3;'   # 系统信息页：标记本页可见，开启本页重 interval
+      widgets:
+        # ============ 行1：系统状态 / 运行时长 (y49 h50) ============
+        - obj:
+            x: 10
+            y: 49
+            width: 460
+            height: 50
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 4
+                  text: "\U000F0EE0"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 26
+                  text: "系统状态"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+              - label:
+                  align: left_mid
+                  x: 292
+                  text: "\U000F051F"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x59D98B
+              - label:
+                  id: sys_uptime_top_label
+                  align: left_mid
+                  x: 314
+                  text: "运行: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+
+        # ============ 行2：SSID | IP (y105 h49) ============
+        - obj:
+            x: 10
+            y: 109
+            width: 227
+            height: 49
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 4
+                  text: "\U000F05A9"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x5AA9FF
+              - label:
+                  id: sys_ssid_label
+                  align: left_mid
+                  x: 26
+                  text: "SSID: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+        - obj:
+            x: 243
+            y: 109
+            width: 227
+            height: 49
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 4
+                  text: "\U000F0A5F"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0xFFD54F
+              - label:
+                  id: sys_ip_label
+                  align: left_mid
+                  x: 26
+                  text: "IP: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+
+        # ============ 行3：三列 (y150 h153) ============
+        # ---- 左列：设备信息（静态）----
+        - obj:
+            x: 10
+            y: 168
+            width: 150
+            height: 145
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -59
+                  height: 18
+                  text: "\U000F02FD"
+                  text_font: mdi_icons
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 24
+                  y: -60
+                  text: "设备信息"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - obj:
+                  x: 5
+                  y: 8
+                  width: 100
+                  height: 1
+                  bg_color: 0xFFFFFF
+                  bg_opa: 40%
+                  border_width: 1
+                  outline_width: 1
+                  radius: 0
+                  scrollable: false
+                  clickable: false
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -32
+                  text: "\U000F048B"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  align: left_mid
+                  x: 24
+                  y: -32
+                  text: "主机: 简控屏"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -4
+                  text: "\U000F0EE0"
+                  text_font: mdi_icons
+                  text_color: 0xB39DFF
+              - label:
+                  align: left_mid
+                  x: 24
+                  y: -4
+                  text: "芯片: ESP32-S3"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: 24
+                  text: "\U000F0379"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  align: left_mid
+                  x: 24
+                  y: 24
+                  text: "屏幕: 480x320"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: 52
+                  text: "\U000F059F"
+                  text_font: mdi_icons
+                  text_color: 0x5AA9FF
+              - label:
+                  align: left_mid
+                  x: 24
+                  y: 52
+                  text: "固件: ESPHome"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+
+        # ---- 中列：系统负载 ----
+        - obj:
+            x: 166
+            y: 168
+            width: 149
+            height: 145
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -59
+                  height: 18
+                  text: "\U000F029A"
+                  text_font: mdi_icons
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 24
+                  y: -60
+                  text: "系统负载"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - obj:
+                  x: 5
+                  y: 8
+                  width: 100
+                  height: 1
+                  bg_color: 0xFFFFFF
+                  bg_opa: 40%
+                  border_width: 1
+                  outline_width: 1
+                  radius: 0
+                  scrollable: false
+                  clickable: false
+              # 第1行：可用内存（ESP-IDF 堆 API 直读）
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -32
+                  text: "\U000F0EE0"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  id: sys_heap_label
+                  align: left_mid
+                  x: 24
+                  y: -32
+                  text: "内存: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+              # 第2行：PSRAM 剩余
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -4
+                  text: "\U000F035B"
+                  text_font: mdi_icons
+                  text_color: 0xB39DFF
+              - label:
+                  id: sys_psram_label
+                  align: left_mid
+                  x: 24
+                  y: -4
+                  text: "外存: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+              # 第3行：主循环耗时
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: 24
+                  text: "\U000F051F"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  id: sys_loop_label
+                  align: left_mid
+                  x: 24
+                  y: 24
+                  text: "循环: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+              # 第4行：屏幕亮度（读本机背光 light，实时准确）
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: 52
+                  text: "\U000F00E0"
+                  text_font: mdi_icons
+                  text_color: 0x5AA9FF
+              - label:
+                  id: sys_brightness_label
+                  align: left_mid
+                  x: 24
+                  y: 52
+                  text: "亮度: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+
+        # ---- 右列：网络参数 ----
+        - obj:
+            x: 321
+            y: 168
+            width: 149
+            height: 145
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -59
+                  height: 18
+                  text: "\U000F062E"
+                  text_font: mdi_icons
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 24
+                  y: -60
+                  text: "网络参数"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - obj:
+                  x: 5
+                  y: 8
+                  width: 100
+                  height: 1
+                  bg_color: 0xFFFFFF
+                  bg_opa: 40%
+                  border_width: 1
+                  outline_width: 1
+                  radius: 0
+                  scrollable: false
+                  clickable: false
+              # 第1行：信号质量（RSSI 分档：优秀绿/良好黄/微弱红）
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -32
+                  text: "\U000F04C5"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  id: sys_quality_label
+                  align: left_mid
+                  x: 24
+                  y: -32
+                  text: "SIGQ: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+                  recolor: true
+              # 第2行：信号强度
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -4
+                  text: "\U000F05A9"
+                  text_font: mdi_icons
+                  text_color: 0xB39DFF
+              - label:
+                  id: sys_rssi_label
+                  align: left_mid
+                  x: 24
+                  y: -4
+                  text: "RSSI: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+                  recolor: true
+              # 第3行：外网通道（MQTT 连接状态：连通绿/断开红）
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: 24
+                  text: "\U000F0FA8"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  id: sys_wait_label
+                  align: left_mid
+                  x: 24
+                  y: 24
+                  text: "MQTT: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+                  recolor: true
+              # 第4行：WiFi 连接
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: 52
+                  text: "\U000F059F"
+                  text_font: mdi_icons
+                  text_color: 0x5AA9FF
+              - label:
+                  id: sys_gw3_label
+                  align: left_mid
+                  x: 24
+                  y: 52
+                  text: "WiFi: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+                  recolor: true
+
+        # ============ 左上角返回（紫箭头，回概览菜单） ============
+        - button:
+            align: top_left
+            x: 8
+            y: 4
+            width: 52
+            height: 36
+            bg_color: 0x1B3A5E
+            border_width: 0
+            outline_width: 0
+            radius: 8
+            on_press:
+              - lvgl.page.show: overview_page
+            widgets:
+              - label:
+                  align: center
+                  text: "\U000F0141"
+                  text_font: mdi_icons_36
+                  text_color: 0xB39DFF
+        # 页面标题（返回键右侧，字体字号同窗帘标题）
+        - label:
+            align: top_left
+            x: 68
+            y: 12
+            text: "系统信息"
+            text_font: ui_font_medium
+            text_color: 0xB39DFF
+
+interval:
+  # 系统页 2s 巡检（运行时长/内存变化较慢，2s 足够跟手）+ 签名闸门
+  - interval: 2s
+    then:
+      - lambda: |-
+          if (!id(lvgl_ready)) return;
+          // 页面可见性闸门：离开本页立即停后台刷新，释放主循环（触摸/切页响应）
+          if (id(hph_current_page) != 3) return;   // 系统信息页
+          if (id(hph_screen_off)) return;
+
+          // ===== 行1：运行时长 =====
+          {
+            char buf[48];
+            const int mins = (int) (id(hph_uptime).state / 60.0f);
+            if (mins >= 1440)      snprintf(buf, sizeof(buf), "运行: %d天%d小时", mins / 1440, (mins % 1440) / 60);
+            else if (mins >= 60)   snprintf(buf, sizeof(buf), "运行: %d小时%d分", mins / 60, mins % 60);
+            else                   snprintf(buf, sizeof(buf), "运行: %d分钟", mins);
+            static std::string last_up;
+            if (std::string(buf) != last_up) {
+              last_up = buf;
+              lv_label_set_text(id(sys_uptime_top_label), buf);
+              lv_obj_set_style_text_color(id(sys_uptime_top_label), lv_color_hex(0xFFFFFF), 0);
+            }
+          }
+
+          // ===== 行2：SSID / IP =====
+          {
+            const std::string& ssid = id(hph_wifi_ssid).state;
+            char buf[64];
+            snprintf(buf, sizeof(buf), "SSID: %s", ssid.empty() ? "#757575 --#" : ssid.c_str());
+            static std::string last_ssid;
+            if (std::string(buf) != last_ssid) {
+              last_ssid = buf;
+              lv_label_set_text(id(sys_ssid_label), buf);
+              lv_obj_set_style_text_color(id(sys_ssid_label), lv_color_hex(0xFFFFFF), 0);
+            }
+            const std::string& ip = id(hph_wifi_ip).state;
+            snprintf(buf, sizeof(buf), "IP: %s", ip.empty() ? "#757575 --#" : ip.c_str());
+            static std::string last_ip;
+            if (std::string(buf) != last_ip) {
+              last_ip = buf;
+              lv_label_set_text(id(sys_ip_label), buf);
+              lv_obj_set_style_text_color(id(sys_ip_label), lv_color_hex(0xFFFFFF), 0);
+            }
+          }
+
+          // ===== 行3 中列：内存 / PSRAM / 循环 / 亮度 =====
+          {
+            char buf[48];
+            float heap = (float) heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+            if (heap > 0) snprintf(buf, sizeof(buf), "内存: %uK", (unsigned) (heap / 1024.0f));
+            else          snprintf(buf, sizeof(buf), "内存: #757575 --#");
+            static std::string last_heap;
+            if (std::string(buf) != last_heap) {
+              last_heap = buf;
+              lv_label_set_text(id(sys_heap_label), buf);
+              lv_obj_set_style_text_color(id(sys_heap_label), lv_color_hex(0xFFFFFF), 0);
+            }
+
+            size_t ps = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+            if (ps > 0) snprintf(buf, sizeof(buf), "外存: %uK", (unsigned) (ps / 1024));
+            else        snprintf(buf, sizeof(buf), "外存: #757575 --#");
+            static std::string last_ps;
+            if (std::string(buf) != last_ps) {
+              last_ps = buf;
+              lv_label_set_text(id(sys_psram_label), buf);
+              lv_obj_set_style_text_color(id(sys_psram_label), lv_color_hex(0xFFFFFF), 0);
+            }
+
+            const float ms = id(hph_loop_time).state;
+            if (std::isfinite(ms)) snprintf(buf, sizeof(buf), "循环: %.0fms", ms);
+            else                   snprintf(buf, sizeof(buf), "循环: #757575 --#");
+            static std::string last_loop;
+            if (std::string(buf) != last_loop) {
+              last_loop = buf;
+              lv_label_set_text(id(sys_loop_label), buf);
+              lv_obj_set_style_text_color(id(sys_loop_label), lv_color_hex(0xFFFFFF), 0);
+            }
+
+            // 亮度：直接读本机背光 light（number 滑块与 HA 调节都落在这里，实时准确）
+            const float br = id(lcd_backlight).remote_values.get_brightness();
+            int pct = (int) (br * 100.0f + 0.5f);
+            if (pct < 0) pct = 0;
+            if (pct > 100) pct = 100;
+            snprintf(buf, sizeof(buf), "亮度: %d%%", pct);
+            static std::string last_br;
+            if (std::string(buf) != last_br) {
+              last_br = buf;
+              lv_label_set_text(id(sys_brightness_label), buf);
+              lv_obj_set_style_text_color(id(sys_brightness_label), lv_color_hex(0xFFFFFF), 0);
+            }
+          }
+
+          // ===== 行3 右列：SIGQ / RSSI / MQTT / WiFi =====
+          {
+            char buf[48];
+            const float rssi = id(hph_wifi_rssi).state;
+            if (std::isfinite(rssi)) snprintf(buf, sizeof(buf), "RSSI: %ddB", (int) rssi);
+            else                     snprintf(buf, sizeof(buf), "RSSI: #757575 --#");
+            static std::string last_rssi;
+            if (std::string(buf) != last_rssi) {
+              last_rssi = buf;
+              lv_label_set_text(id(sys_rssi_label), buf);
+              lv_obj_set_style_text_color(id(sys_rssi_label), lv_color_hex(0xFFFFFF), 0);
+            }
+
+            // 信号质量三档：优秀绿 / 良好黄 / 微弱红 / 无数据灰
+            const char* q;
+            if (!std::isfinite(rssi)) q = "SIGQ: #757575 --#";
+            else if (rssi > -55)      q = "SIGQ: #59D98B 优秀#";
+            else if (rssi > -70)      q = "SIGQ: #FFD54F 良好#";
+            else                      q = "SIGQ: #FF5252 微弱#";
+            static std::string last_q;
+            if (std::string(q) != last_q) {
+              last_q = q;
+              lv_label_set_text(id(sys_quality_label), q);
+              lv_obj_set_style_text_color(id(sys_quality_label), lv_color_hex(0xFFFFFF), 0);
+            }
+
+            // WiFi：拿到 IP 即视为已连接
+            const bool wifi_ok = !id(hph_wifi_ip).state.empty();
+            static int last_wifi = -1;
+            const int w = wifi_ok ? 1 : 0;
+            if (w != last_wifi) {
+              last_wifi = w;
+              lv_label_set_text(id(sys_gw3_label),
+                                wifi_ok ? "WiFi: 已连接" : "WiFi: #757575 断开#");
+              lv_obj_set_style_text_color(id(sys_gw3_label), lv_color_hex(0xFFFFFF), 0);
+            }
+
+            // MQTT 通道：连通绿 / 断开红
+            const bool mq = esphome::mqtt::global_mqtt_client != nullptr &&
+                            esphome::mqtt::global_mqtt_client->is_connected();
+            static int last_mq = -1;
+            const int m = mq ? 1 : 0;
+            if (m != last_mq) {
+              last_mq = m;
+              lv_label_set_text(id(sys_wait_label),
+                                mq ? "MQTT: #59D98B 连通#" : "MQTT: #FF5252 断开#");
+              lv_obj_set_style_text_color(id(sys_wait_label), lv_color_hex(0xFFFFFF), 0);
+            }
+          }

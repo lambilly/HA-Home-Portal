@@ -1,0 +1,352 @@
+# ==========================================================
+# 二级页：音乐（HA 媒体播放器控制）
+#   播控/音量直连 media_player.esplayer_main（不依赖 HA 脚本，桥接白名单已放行）
+#   播放键先发 turn_on 唤醒播放器再 media_play_pause（squeezebox 待机时直接播放无效）
+#   状态由下行数据帧 media_state / media_title / media_vol 回灌（音量不再固定 50%）
+#   第一行无二层容器；封面/曲名/状态/音量合并为一张大卡：左侧封面块，
+#   右上曲名+状态，右下音量行 + 粉色音量条（宽度随音量变化）
+#   曲名/按钮统一全量中文字库，避免方框字
+# ==========================================================
+
+script:
+  - id: hph_media_adjust
+    parameters:
+      delta: int
+    then:
+      - lambda: |-
+          int v = id(hph_media_volume) + delta;
+          if (v < 0) v = 0;
+          if (v > 100) v = 100;
+          id(hph_media_volume) = v;
+          // 音量条同步（满幅 293 = 卡内 146..439）
+          lv_obj_set_width(id(music_vol_bar), 293 * v / 100);
+      - lvgl.label.update:
+          id: music_volume_label
+          text: !lambda |-
+            char b[16];
+            snprintf(b, sizeof(b), "%d%%", id(hph_media_volume));
+            return std::string(b);
+      - mqtt.publish:
+          topic: esphome/ha-home-portal/state/set
+          qos: 1
+          payload: !lambda |-
+            char b[256];
+            snprintf(b, sizeof(b),
+              "{\"entity\":\"media_player.esplayer_main\","
+              "\"service\":\"media_player/volume_set\","
+              "\"data\":{\"volume_level\":%.2f}}",
+              (double) (id(hph_media_volume) / 100.0f));
+            return std::string(b);
+
+lvgl:
+  pages:
+    - id: music_page
+      width: 480
+      height: 320
+      bg_color: 0x0A0F18
+      scrollable: false
+      scrollbar_mode: "OFF"
+      on_load:
+        - lambda: 'id(hph_current_page) = 4;'   # 音乐页：标记本页可见，开启本页重 interval
+      widgets:
+        # ---------------- 第一行：无容器 ----------------
+        - button:
+            align: top_left
+            x: 8
+            y: 4
+            width: 52
+            height: 36
+            bg_color: 0x1B3A5E
+            border_width: 0
+            outline_width: 0
+            radius: 8
+            on_press:
+              - lvgl.page.show: home_page
+            widgets:
+              - label:
+                  align: center
+                  text: "\U000F0141"
+                  text_font: mdi_icons_36
+                  text_color: 0xFF7EB3
+
+        # 页面标题（返回键右侧，颜色同首页按键）
+        - label:
+            align: top_left
+            x: 68
+            y: 12
+            text: "音乐"
+            text_font: ui_font_medium
+            text_color: 0xFF7EB3
+        - label:
+            id: music_datetime
+            align: top_mid
+            y: 14
+            text: "21:00"
+            text_font: ui_font_medium
+            text_color: 0xFFFFFF
+        - label:
+            id: music_weather
+            align: top_right
+            x: -12
+            y: 14
+            text: "--"
+            text_font: ui_font_notify_sm
+            text_color: 0xFFFFFF
+
+        # ---------------- 封面 / 曲名 / 状态 / 音量（合并单卡 460×158） ----------------
+        # 左：封面块（暗粉紫底 + 音符 + MUSIC 小字）；右上：曲名 + 状态
+        # 右下：音量行（喇叭/−/+）+ 粉色音量条（宽度 = 298 × 音量%，脚本里同步）
+        - obj:
+            x: 10
+            y: 52
+            width: 460
+            height: 158
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 14
+            pad_all: 0
+            scrollable: false
+            widgets:
+              # 左侧封面块
+              - obj:
+                  align: top_left
+                  x: 16
+                  y: 16
+                  width: 110
+                  height: 126
+                  bg_color: 0x33203A
+                  pad_all: 0
+                  border_width: 1
+                  border_color: 0x5A3A66
+                  outline_width: 0
+                  radius: 12
+                  scrollable: false
+                  widgets:
+                    - label:
+                        align: center
+                        y: -14
+                        text: "\U000F075A"
+                        text_font: mdi_icons_44
+                        text_color: 0xFF7EB3
+                    - label:
+                        align: center
+                        y: 30
+                        text: "MUSIC"
+                        text_font: ui_font_small
+                        text_color: 0xB39DFF
+              # 曲名 / 播放状态
+              - label:
+                  align: top_left
+                  id: media_title_label
+                  x: 146
+                  y: 14
+                  width: 300
+                  long_mode: CLIP
+                  text: "客厅电视"
+                  text_font: ui_font_notify_large
+                  text_color: 0xFFFFFF
+              - label:
+                  align: top_left
+                  id: media_state_label
+                  x: 146
+                  y: 44
+                  width: 300
+                  long_mode: CLIP
+                  text: "已暂停"
+                  text_font: ui_font_notify
+                  text_color: 0xFF7EB3
+              # 音量行：喇叭 + 音量 + −  数值  +
+              - label:
+                  align: top_left
+                  x: 146
+                  y: 78
+                  text: "\U000F057E"
+                  text_font: mdi_icons_20
+                  text_color: 0xFF7EB3
+              - label:
+                  align: top_left
+                  x: 174
+                  y: 80
+                  text: "音量"
+                  text_font: ui_font_medium
+                  text_color: 0x8AA6C8
+              - button:
+                  align: top_left
+                  x: 220
+                  y: 70
+                  width: 44
+                  height: 40
+                  bg_color: 0x1B3A5E
+                  border_width: 0
+                  outline_width: 0
+                  radius: 8
+                  on_click:
+                    - script.execute:
+                        id: hph_media_adjust
+                        delta: -5
+                  widgets:
+                    - label:
+                        align: center
+                        text: "\U000F0374"
+                        text_font: mdi_icons_20
+                        text_color: 0xFF7EB3
+              - label:
+                  align: top_left
+                  id: music_volume_label
+                  x: 274
+                  y: 80
+                  width: 64
+                  long_mode: CLIP
+                  text: "50%"
+                  text_font: ui_font_notify_large
+                  text_color: 0xFFFFFF
+              - button:
+                  align: top_left
+                  x: 348
+                  y: 70
+                  width: 44
+                  height: 40
+                  bg_color: 0x1B3A5E
+                  border_width: 0
+                  outline_width: 0
+                  radius: 8
+                  on_click:
+                    - script.execute:
+                        id: hph_media_adjust
+                        delta: 5
+                  widgets:
+                    - label:
+                        align: center
+                        text: "\U000F0415"
+                        text_font: mdi_icons_20
+                        text_color: 0xFF7EB3
+              # 音量条：底槽 + 橙色填充（初始 50% = 149px，随脚本同步；pad_all 0 后不会溢出）
+              - obj:
+                  align: top_left
+                  x: 146
+                  y: 132
+                  width: 293
+                  height: 10
+                  radius: 5
+                  bg_color: 0x0E2036
+                  border_width: 0
+                  outline_width: 0
+                  scrollable: false
+              - obj:
+                  align: top_left
+                  id: music_vol_bar
+                  x: 146
+                  y: 132
+                  width: 146
+                  height: 10
+                  radius: 5
+                  bg_color: 0xFFA726
+                  border_width: 0
+                  outline_width: 0
+                  scrollable: false
+
+        # ---------------- 播放控制：三等宽按钮，文字居中 ----------------
+        - button:
+            x: 10
+            y: 232
+            width: 148
+            height: 68
+            bg_color: 0x1B3A5E
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "media_player.esplayer_main"
+                  service: "media_player/media_previous_track"
+                  data: '{}'
+            widgets:
+              - label:
+                  align: center
+                  y: 0
+                  text: "\U000F04AE"
+                  text_font: mdi_icons_36
+                  text_color: 0xB39DFF
+        - button:
+            x: 166
+            y: 232
+            width: 148
+            height: 68
+            bg_color: 0x1B3A5E
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "media_player.esplayer_main"
+                  service: "media_player/turn_on"
+                  data: '{}'
+              - script.execute:
+                  id: hph_set
+                  entity: "media_player.esplayer_main"
+                  service: "media_player/media_play_pause"
+                  data: '{}'
+            widgets:
+              - label:
+                  align: center
+                  y: 0
+                  text: "\U000F040E"
+                  text_font: mdi_icons_36
+                  text_color: 0x59D98B
+        - button:
+            x: 322
+            y: 232
+            width: 148
+            height: 68
+            bg_color: 0x1B3A5E
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - script.execute:
+                  id: hph_set
+                  entity: "media_player.esplayer_main"
+                  service: "media_player/media_next_track"
+                  data: '{}'
+            widgets:
+              - label:
+                  align: center
+                  y: 0
+                  text: "\U000F04AD"
+                  text_font: mdi_icons_36
+                  text_color: 0x4FC3F7
+
+# ---------------- 状态刷新（下行数据帧回灌）----------------
+interval:
+  - interval: 2s
+    then:
+      - lambda: |-
+          if (!id(lvgl_ready)) return;
+          // 页面可见性闸门：离开本页立即停后台刷新，释放主循环（触摸/切页响应）
+          if (id(hph_current_page) != 4) return;   // 音乐页
+          if (id(hph_screen_off)) return;
+          // 顶栏时间由 ui_common 的 1s 巡检统一刷新（那里已包含 music_datetime），
+          // 此处不再重复 strftime + set_text：同一分钟会被写两次，多一次 label 布局。
+          // 播放状态：转中文显示（数据帧回灌，无数据显示 --）
+          std::string st = id(media_state);
+          if (st == "playing")      st = "播放中";
+          else if (st == "paused")   st = "已暂停";
+          else if (st == "idle")     st = "空闲";
+          else if (st == "standby")  st = "待机";
+          else if (st == "on")       st = "已开启";
+          else if (st == "off")      st = "已关闭";
+          else if (st.empty())       st = "--";
+          // 曲名：有则显示，否则默认
+          std::string ti = id(media_title);
+          if (ti.empty()) ti = "客厅电视";
+          // 变化才写：避免每 2s 无谓重绘（触摸响应会被渲染抢占）
+          static std::string last_st, last_ti;
+          if (st != last_st) { last_st = st; lv_label_set_text(id(media_state_label), st.c_str()); }
+          if (ti != last_ti) { last_ti = ti; lv_label_set_text(id(media_title_label), ti.c_str()); }

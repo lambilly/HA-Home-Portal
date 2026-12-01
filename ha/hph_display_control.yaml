@@ -1,0 +1,75 @@
+# ==========================================================
+# HPH (HA Home Portal) — 远程控制包（屏自身 5 项设置）
+#   下发 esphome/ha-home-portal/cmd/<key>   retain + QoS1
+#   回读 esphome/ha-home-portal/state/status retain + QoS1
+#   屏幕带出门后 Native API 断开，这 5 项仍可通过 MQTT 控制
+#   注意：MQTT 手动配置不支持 object_id，entity_id 由设备名 + 实体名生成，
+#         首次装载后请到 开发者工具 → 状态 核对实际 id 再改 Lovelace 卡片
+# ==========================================================
+
+mqtt:
+  light:
+    - name: "Screen Power"
+      unique_id: hph_remote_light
+      icon: mdi:monitor
+      command_topic: esphome/ha-home-portal/cmd/light
+      state_topic: esphome/ha-home-portal/state/status
+      state_value_template: "{{ 'ON' if value_json.light else 'OFF' }}"
+      payload_on: "ON"
+      payload_off: "OFF"
+      retain: true
+      qos: 1
+      device:
+        identifiers: [hph_remote]
+        name: "HA Home Portal MQTT"
+
+  number:
+    - name: "Brightness"
+      unique_id: hph_remote_brightness
+      icon: mdi:brightness-percent
+      command_topic: esphome/ha-home-portal/cmd/bright
+      state_topic: esphome/ha-home-portal/state/status
+      value_template: "{{ value_json.bright }}"
+      min: 10
+      max: 100
+      step: 5
+      mode: slider
+      unit_of_measurement: "%"
+      retain: true
+      qos: 1
+      device:
+        identifiers: [hph_remote]
+        name: "HA Home Portal MQTT"
+
+    - name: "Sleep Timeout"
+      unique_id: hph_remote_sleep
+      icon: mdi:timer-outline
+      command_topic: esphome/ha-home-portal/cmd/sleep
+      state_topic: esphome/ha-home-portal/state/status
+      value_template: "{{ value_json.sleep }}"
+      min: 15
+      max: 900
+      step: 5
+      mode: box
+      unit_of_measurement: "s"
+      retain: true
+      qos: 1
+      device:
+        identifiers: [hph_remote]
+        name: "HA Home Portal MQTT"
+
+  switch:
+    - name: "Auto Sleep"
+      unique_id: hph_remote_autosleep
+      icon: mdi:sleep
+      command_topic: esphome/ha-home-portal/cmd/autosleep
+      state_topic: esphome/ha-home-portal/state/status
+      value_template: "{{ 'ON' if value_json.autosleep else 'OFF' }}"
+      payload_on: "ON"
+      payload_off: "OFF"
+      retain: true
+      qos: 1
+      device:
+        identifiers: [hph_remote]
+        name: "HA Home Portal MQTT"
+

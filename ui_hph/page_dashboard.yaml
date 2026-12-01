@@ -1,0 +1,826 @@
+# ==========================================================
+# 三级页：家居（概览菜单「家居」键进入，版式 = 原 HSR 家居数据卡）
+#   顶部返回箭头（青色）点击回概览菜单 overview_page
+#   数据卡整体下移 44px，原底栏（返回/灯光/窗帘/空调四键）已删除
+#   行1：中文时间 | 天气与温度 | 上证指数      （字号：small）
+#   行2：服务器 / 网关 / AP / 设备 四格在线数   （字号：small）
+#   行3：居家模式 | 车位状态                   （字号：medium）
+#   行4：左列「电灯/窗帘」跨两行(101) | 中列「空调/电器」跨两行(101)
+#        | 右列上下两个标准行：在线设备 A / 在线设备 B（通用格，名称由 HA 下发）
+#   行5：（左中列已跨行占用）右列下半，行4~行5 合成一个 101 高的视觉块
+# 数据来自下行 cmd/frame（HPH 的 ov_* / env_* 全局），占位实体取不到值时显示 --
+# ==========================================================
+
+lvgl:
+  pages:
+    - id: dashboard_page
+      width: 480
+      height: 320
+      bg_color: 0x0A0F18
+      scrollable: false
+      scrollbar_mode: "OFF"
+      on_load:
+        - lambda: 'id(hph_current_page) = 1;'   # 家居动态页：标记本页可见，开启本页重 interval
+      widgets:
+        # ============ 顶部返回箭头（与空调/窗帘同款，绿色 = 家居主题色） ============
+        - button:
+            align: top_left
+            x: 8
+            y: 4
+            width: 52
+            height: 36
+            bg_color: 0x1B3A5E
+            border_width: 0
+            outline_width: 0
+            radius: 8
+            on_press:
+              - lvgl.page.show: overview_page
+            widgets:
+              - label:
+                  align: center
+                  text: "\U000F0141"
+                  text_font: mdi_icons_36
+                  text_color: 0xFF7EB3
+        # 页面标题（返回键右侧，字体字号同窗帘标题）
+        - label:
+            align: top_left
+            x: 68
+            y: 12
+            text: "家居动态"
+            text_font: ui_font_medium
+            text_color: 0xFF7EB3
+
+        # ============ 行1：时间 / 天气 / 上证指数 (y49 h50) ============
+        - obj:
+            x: 10
+            y: 49
+            width: 460
+            height: 50
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: home_time_label
+                  align: left_mid
+                  x: 3
+                  text: "加载中..."
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+              - label:
+                  align: left_mid
+                  x: 200
+                  text: "\U000F0595"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x4FD8FA
+              - label:
+                  id: home_weather_label
+                  align: left_mid
+                  x: 222
+                  text: "--"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+              - label:
+                  id: home_stock_icon
+                  align: left_mid
+                  x: 315
+                  text: "\U000F012A"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x8AA6C8
+              # “上证:”前缀（颜色由 lambda 随涨跌同步）
+              - label:
+                  id: home_stock_prefix
+                  align: left_mid
+                  x: 337
+                  text: "上证:"
+                  text_font: ui_font_medium
+                  text_color: 0x8AA6C8
+              - label:
+                  id: home_stock_label
+                  align: left_mid
+                  x: 377
+                  width: 78
+                  long_mode: CLIP
+                  text: "--"
+                  text_font: ui_font_medium
+                  text_color: 0x8AA6C8
+
+        # ============ 行2：四格设备在线数 (y105 h41) ============
+        - obj:
+            x: 10
+            y: 105
+            width: 106
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: home_server_icon
+                  align: left_mid
+                  x: -2
+                  text: "\U000F0826"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0xFFB74D
+              - label:
+                  id: home_server_label
+                  align: left_mid
+                  x: 18
+                  text: "在家: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+        - obj:
+            x: 128
+            y: 105
+            width: 106
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: home_gateway_icon
+                  align: left_mid
+                  x: -2
+                  text: "\U000F0010"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0xB39DFF
+              - label:
+                  id: home_gateway_label
+                  align: left_mid
+                  x: 18
+                  text: "客人: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+        - obj:
+            x: 246
+            y: 105
+            width: 106
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: home_ap_icon
+                  align: left_mid
+                  x: -3
+                  text: "\U000F011C"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x5AA9FF
+              - label:
+                  id: home_ap_label
+                  align: left_mid
+                  x: 16
+                  text: "手机: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+        - obj:
+            x: 364
+            y: 105
+            width: 106
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: home_monitor_icon
+                  align: left_mid
+                  x: -2
+                  text: "\U000F057E"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x59D98B
+              - label:
+                  id: home_monitor_label
+                  align: left_mid
+                  x: 18
+                  text: "语音: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+
+        # ============ 行3：居家模式 | 车位状态 (y154 h49) ============
+        - obj:
+            x: 10
+            y: 154
+            width: 227
+            height: 49
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: home_mode_icon
+                  align: left_mid
+                  x: 5
+                  text: "\U000F02DC"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0xFFFFFF
+              # 居家模式 + 音量 + 活动轨迹，用 recolor 单 label 实现分段着色：
+              #   "#59D98B 在家# #5AA9FF 90%# #FFD54F 客厅#"
+              # 具体配色规则见下方 lambda 注释（11-02 起：模式四色动态 / 音量固定蓝 / 轨迹白）。
+              - label:
+                  id: home_mode_label
+                  align: left_mid
+                  x: 29
+                  text: "居家模式"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+        - obj:
+            x: 243
+            y: 154
+            width: 227
+            height: 49
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              # 左栏一行：图标 + "车位状态: 空闲"（垂直居中，位置与改造前一致）
+              # 右栏两行：两车公里数（12px，右对齐），黄=轩逸 / 粉=比亚迪
+              - label:
+                  id: home_parking_icon
+                  align: left_mid
+                  x: 2
+                  text: "\U000F010B"
+                  text_font: mdi_icons_20
+                  height: 18
+                  y: -1          # 车位图标字形重心偏高，单独上提 1px 与文字对齐
+                  text_color: 0xFFB74D
+              - label:
+                  id: home_parking_label
+                  align: left_mid
+                  x: 26
+                  text: "车位状态: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 右栏：两行公里数上下排列，右边缘距卡片外侧 3px；左列距左侧 2px
+              - label:
+                  id: home_xuanyi_dist_label
+                  align: right_mid
+                  x: -3
+                  y: -8
+                  text: "--"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+              - label:
+                  id: home_byd_dist_label
+                  align: right_mid
+                  x: -3
+                  y: 8
+                  text: "--"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+
+        # ============ 行4~行5 左列：电器动态（跨两行 h101：标题 + 四行） ============
+        # 154x101 内：标题占顶部 17px，四行在下方 84px 内等分 21px/行
+        # align:left_mid 的 y 相对框中线(50.5)：标题 -42，横线 y=9，四行 -22 / -2 / +18 / +38
+        - obj:
+            x: 10
+            y: 211
+            width: 150
+            height: 101
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              # 标题：电器动态（白色）
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: -40
+                  height: 18
+                  text: "\U000F0FB0"
+                  text_font: mdi_icons
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 25
+                  y: -42
+                  text: "电器动态"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              # 标题下划横线：贴在标题正下方（框内 y=9，标题底边约 y11）
+              # 宽度取"电器动态"4 字宽约 48px + 两端各 6px ≈ 60px，只做标题下短线
+              - obj:
+                  x: 5
+                  y: 0
+                  width: 100
+                  height: 1
+                  bg_color: 0xFFFFFF
+                  bg_opa: 40%
+                  border_width: 1
+                  outline_width: 1
+                  radius: 0
+                  scrollable: false
+                  clickable: false
+              # 第1行：电灯
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: -22
+                  text: "\U000F06E8"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  id: home_light_label
+                  align: left_mid
+                  x: 25
+                  y: -22
+                  text: "电灯: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第2行：窗帘
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: -2
+                  text: "\U000F1846"
+                  text_font: mdi_icons
+                  text_color: 0xB39DFF
+              - label:
+                  id: home_curtain_label
+                  align: left_mid
+                  x: 25
+                  y: -2
+                  text: "窗帘: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第3行：空调（绿 59D98B，11-02 与网络页行序统一：黄紫绿蓝）
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: 18
+                  text: "\U000F001B"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  id: home_climate_label
+                  align: left_mid
+                  x: 25
+                  y: 18
+                  text: "空调: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第4行：电器（蓝 5AA9FF，11-02 与网络页行序统一）
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: 38
+                  text: "\U000F06A5"
+                  text_font: mdi_icons
+                  text_color: 0x5AA9FF
+              - label:
+                  id: home_equipment_label
+                  align: left_mid
+                  x: 25
+                  y: 38
+                  text: "电器: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+
+        # ============ 行4~行5 中列：今日能耗（跨两行 h101：标题 + 四行） ============
+        # 电压 / 水压 / 用气 / 用电（10-31 十九轮改序）；四行等分 21px/行，y：-27 / -6 / +15 / +36
+        - obj:
+            x: 166
+            y: 211
+            width: 150
+            height: 101
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              # 标题：今日能耗（橙色）—— 下移 2px（-44 → -42）
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: -40
+                  height: 18
+                  text: "\U000F0128"
+                  text_font: mdi_icons
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 25
+                  y: -42
+                  text: "今日能耗"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              # 标题下划横线：贴在标题正下方（框内 y=9，标题底边约 y11）
+              - obj:
+                  x: 5
+                  y: 0
+                  width: 100
+                  height: 1
+                  bg_color: 0xFFFFFF
+                  bg_opa: 40%
+                  border_width: 1
+                  outline_width: 1
+                  radius: 0
+                  scrollable: false
+                  clickable: false
+              # 行序（10-31 十九轮，用户定）：电压 / 水压 / 用气 / 用电
+              # 11-02 行位配色与网络页统一：黄 FFB74D / 紫 B39DFF / 绿 59D98B / 蓝 5AA9FF
+              # 第1行：电压（黄）
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: -22
+                  text: "\U000F0D3E"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  id: home_voltage_label
+                  align: left_mid
+                  x: 25
+                  y: -22
+                  text: "电压: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第2行：水压（紫）
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: -2
+                  text: "\U000F0875"
+                  text_font: mdi_icons
+                  text_color: 0xB39DFF
+              - label:
+                  id: home_water_pressure_label
+                  align: left_mid
+                  x: 25
+                  y: -2
+                  text: "水压: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第3行：用气（绿 59D98B，11-02 与网络页行序统一）
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: 18
+                  text: "\U000F0238"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  id: home_gas_label
+                  align: left_mid
+                  x: 25
+                  y: 18
+                  text: "用气: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第4行：用电（蓝 5AA9FF，11-02 与网络页行序统一）
+              - label:
+                  align: left_mid
+                  x: 6
+                  y: 38
+                  text: "\U000F0241"
+                  text_font: mdi_icons
+                  text_color: 0x5AA9FF
+              - label:
+                  id: home_energy_today_label
+                  align: left_mid
+                  x: 25
+                  y: 38
+                  text: "用电: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+
+        # ============ 行4~行5 右侧上格：在线设备 A (y206 h49) ============
+        # 通用格：名称由 HA 下发（device_a_name），留空显示「Nova13」；超长截断
+        # 图标固定天蓝；名称与状态同一行（名称左、状态右），在线绿/离线灰
+        - obj:
+            x: 326
+            y: 211
+            width: 144
+            height: 49
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: home_dev_a_icon
+                  align: left_mid
+                  x: 4
+                  text: "\U000F0815"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x7BC8FF
+              # 名称与状态同一行（16px）：名称 x26 宽 58 超出省略，状态 x88
+              - label:
+                  id: home_dev_a_name
+                  align: left_mid
+                  x: 26
+                  width: 58
+                  long_mode: DOT
+                  text: "Nova13"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+              - label:
+                  id: home_dev_a_state
+                  align: left_mid
+                  x: 88
+                  text: "--"
+                  text_font: ui_font_medium
+                  text_color: 0x8AA6C8
+
+        # ============ 行4~行5 右侧下格：在线设备 B (y263 h49，随上行 y211 同步下移，底边 312 对齐) ============
+        # 通用格：名称由 HA 下发（device_b_name），留空显示「Nova12」；超长截断
+        # 图标固定紫色；名称与状态同一行（名称左、状态右），在线绿/离线灰
+        - obj:
+            x: 326
+            y: 263
+            width: 144
+            height: 49
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: home_dev_b_icon
+                  align: left_mid
+                  x: 4
+                  text: "\U000F0815"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0xB39DFF
+              # 名称与状态同一行（16px）：名称 x26 宽 58 超出省略，状态 x88
+              - label:
+                  id: home_dev_b_name
+                  align: left_mid
+                  x: 26
+                  width: 58
+                  long_mode: DOT
+                  text: "Nova12"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+              - label:
+                  id: home_dev_b_state
+                  align: left_mid
+                  x: 88
+                  text: "--"
+                  text_font: ui_font_medium
+                  text_color: 0x8AA6C8
+
+interval:
+  # 概览页数据变化慢（用电/在线数/天气），10s 一次足够，减少整页重绘与触摸抢占
+  - interval: 10s
+    then:
+      - lambda: |-
+          if (!id(lvgl_ready)) return;
+          // 页面可见性闸门：离开本页立即停后台刷新，释放主循环（触摸/切页响应）
+          if (id(hph_current_page) != 1) return;   // 家居动态页
+          if (id(hph_screen_off)) return;
+
+          // 【性能关键】本页有 20+ 个 label，若每 2s 无条件重写，LVGL 会周期性
+          // 整屏失效重绘，触摸采样被渲染抢占 → 点按迟滞。这里先算「状态签名」，
+          // 任一字段变化才继续往下刷；静态时每 2s 零 LVGL 写操作。
+          {
+            char sg[512];
+            snprintf(sg, sizeof(sg),
+                     "%d|%s|%s|%s|%s|%s|%s|%s|"
+                     "%.2f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f|%.1f"
+                     "|%.1f|%.1f|%.2f|%.2f|%.1f|%.1f",
+                     (int) (id(system_time).now().timestamp / 60),
+                     id(hph_weather_cn).c_str(), id(ov_stock).c_str(), id(ov_mode).c_str(),
+                     id(ov_activity).c_str(), id(ov_parking).c_str(),
+                     id(ov_dev_a_name).c_str(), id(ov_dev_b_name).c_str(),
+                     id(env_weather_temp), id(ov_stock_chg), id(ov_family), id(ov_guest),
+                     id(ov_phone), id(ov_voice), id(ov_light_on), id(ov_light_all),
+                     id(ov_curtain_closed), id(ov_curtain_all), id(ov_climate_on), id(ov_climate_all),
+                     id(ov_appliance_on), id(ov_appliance_all), id(ov_voltage), id(ov_water),
+                     id(ov_gas), id(env_energy), id(ov_dev_a_online), id(ov_dev_b_online));
+            static std::string last_sig;
+            if (std::string(sg) == last_sig) return;
+            last_sig = sg;
+          }
+
+          char buf[96];
+
+          // ===== 行1：中文时间 / 天气 / 上证 =====
+          {
+            auto now = id(system_time).now();
+            if (now.is_valid()) {
+              static const char* wk[] = {"日","一","二","三","四","五","六"};
+              int w = now.day_of_week - 1; if (w < 0 || w > 6) w = 0;
+              snprintf(buf, sizeof(buf), "%d月%d日 星期%s %02d:%02d",
+                       now.month, now.day_of_month, wk[w], now.hour, now.minute);
+              lv_label_set_text(id(home_time_label), buf);
+            }
+          }
+          // 天气+温度（与顶栏同源）：中文天气 + 天气实体 temperature
+          {
+            char wb[32];
+            if (id(hph_weather_cn).empty())
+              snprintf(wb, sizeof(wb), "--");
+            else if (std::isfinite(id(env_weather_temp)))
+              snprintf(wb, sizeof(wb), "%s%.0f℃", id(hph_weather_cn).c_str(), id(env_weather_temp));
+            else
+              snprintf(wb, sizeof(wb), "%s", id(hph_weather_cn).c_str());
+            lv_label_set_text(id(home_weather_label), wb);
+            lv_obj_set_style_text_color(id(home_weather_label), lv_color_hex(0xFFFFFF), 0);
+          }
+          {
+            const bool has = !id(ov_stock).empty();
+            lv_label_set_text(id(home_stock_label), has ? id(ov_stock).c_str() : "--");
+            const float chg = id(ov_stock_chg);
+            const uint32_t sc = !std::isfinite(chg) ? 0x8AA6C8
+                                : (chg > 0.0f ? 0xFF5252 : (chg < 0.0f ? 0x59D98B : 0xFFFFFF));
+            lv_obj_set_style_text_color(id(home_stock_icon),   lv_color_hex(sc), 0);
+            lv_obj_set_style_text_color(id(home_stock_prefix), lv_color_hex(sc), 0);
+            lv_obj_set_style_text_color(id(home_stock_label),  lv_color_hex(sc), 0);
+          }
+
+          // ===== 行2：四格在线数（图标恒基色，数值有数据才上色）=====
+          {
+            auto set_cnt = [](lv_obj_t* lbl, float v,
+                              const char* name, uint32_t color) {
+              char b[48];
+              uint32_t vc = std::isfinite(v) && v > 0.0f ? color : 0x8AA6C8;
+              if (!std::isfinite(v)) snprintf(b, sizeof(b), "%s: #757575 --#", name);
+              else snprintf(b, sizeof(b), "%s: #%02X%02X%02X %d#", name,
+                            (unsigned)((vc >> 16) & 0xFF), (unsigned)((vc >> 8) & 0xFF),
+                            (unsigned)(vc & 0xFF), (int) v);
+              lv_label_set_text(lbl, b);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(0xFFFFFF), 0);
+            };
+            set_cnt(id(home_server_label), id(ov_family), "在家", 0xFFB74D);
+            set_cnt(id(home_gateway_label),  id(ov_guest),  "客人", 0xB39DFF);
+            set_cnt(id(home_ap_label),  id(ov_phone),  "手机", 0x5AA9FF);
+          }
+          {
+            const bool has = std::isfinite(id(ov_voice));
+            const bool on  = has && id(ov_voice) > 0.5f;
+            const uint32_t vc = !has ? 0x8AA6C8 : (on ? 0x59D98B : 0xFF5252);
+            if (!has) snprintf(buf, sizeof(buf), "语音: #757575 --#");
+            else snprintf(buf, sizeof(buf), "语音: #%02X%02X%02X %s#",
+                          (unsigned)((vc >> 16) & 0xFF), (unsigned)((vc >> 8) & 0xFF),
+                          (unsigned)(vc & 0xFF), on ? "开" : "关");
+            lv_label_set_text(id(home_monitor_label), buf);
+            lv_obj_set_style_text_color(id(home_monitor_label), lv_color_hex(0xFFFFFF), 0);
+          }
+
+          // ===== 行3：居家模式 + 活动 / 车位 + 两车距离 =====
+          {
+            auto strip_hash = [](const std::string& src) {
+              std::string dst; dst.reserve(src.size());
+              for (char c : src) if (c != '#') dst.push_back(c);
+              return dst;
+            };
+            const std::string mode = strip_hash(id(ov_mode));
+            const std::string act  = strip_hash(id(ov_activity));
+            const bool has_mode = !mode.empty() && mode != "unknown" && mode != "unavailable";
+            const bool has_act  = !act.empty()  && act  != "unknown" && act  != "unavailable";
+            const char* mcol = "FFFFFF";
+            if      (mode.find("在家") != std::string::npos) mcol = "FFB74D";
+            else if (mode.find("离家") != std::string::npos) mcol = "FF5252";
+            else if (mode.find("休息") != std::string::npos) mcol = "B39DFF";
+            else if (mode.find("影音") != std::string::npos) mcol = "FFD54F";
+            lv_obj_set_style_text_color(id(home_mode_icon),
+                                        lv_color_hex((uint32_t) strtoul(mcol, nullptr, 16)), 0);
+            if (has_mode && has_act)
+              snprintf(buf, sizeof(buf), "#%s %s# #FFFFFF %s#", mcol, mode.c_str(), act.c_str());
+            else if (has_act)
+              snprintf(buf, sizeof(buf), "#FFFFFF %s#", act.c_str());
+            else if (has_mode)
+              snprintf(buf, sizeof(buf), "#%s %s# #757575 --#", mcol, mode.c_str());
+            else
+              snprintf(buf, sizeof(buf), "#FFFFFF 居家模式# #757575 --#");
+            lv_label_set_text(id(home_mode_label), buf);
+          }
+          {
+            const std::string pk = id(ov_parking);
+            const bool has_pk = !pk.empty() && pk != "unknown" && pk != "unavailable";
+            uint32_t pkc = 0xFFFFFF;
+            if (has_pk) {
+              if      (pk.find("空")     != std::string::npos) pkc = 0x59D98B;
+              else if (pk.find("比亚迪") != std::string::npos) pkc = 0xFF80AB;
+              else if (pk.find("轩逸")   != std::string::npos) pkc = 0xFFD54F;
+              snprintf(buf, sizeof(buf), "车位状态: #%02X%02X%02X %s#",
+                       (unsigned)((pkc >> 16) & 0xFF), (unsigned)((pkc >> 8) & 0xFF),
+                       (unsigned)(pkc & 0xFF), pk.c_str());
+            } else {
+              snprintf(buf, sizeof(buf), "车位状态: #757575 --#");
+            }
+            lv_label_set_text(id(home_parking_label), buf);
+            lv_obj_set_style_text_color(id(home_parking_label), lv_color_hex(0xFFFFFF), 0);
+            lv_obj_set_style_text_color(id(home_parking_icon),  lv_color_hex(pkc), 0);
+          }
+          {
+            auto set_dist = [](lv_obj_t* lbl, float v, uint32_t color) {
+              char b[24];
+              if (std::isfinite(v)) {
+                snprintf(b, sizeof(b), "%.1fkm", v);
+                lv_obj_set_style_text_color(lbl, lv_color_hex(color), 0);
+              } else {
+                snprintf(b, sizeof(b), "--");
+                lv_obj_set_style_text_color(lbl, lv_color_hex(0x8AA6C8), 0);
+              }
+              lv_label_set_text(lbl, b);
+            };
+            set_dist(id(home_byd_dist_label), id(ov_car_a), 0xFFD54F);
+            set_dist(id(home_xuanyi_dist_label), id(ov_car_b), 0xFF80AB);
+          }
+
+          // ===== 行4~5 左列：电器动态 =====
+          {
+            auto set_cnt = [](lv_obj_t* lbl, float on, float all,
+                              const char* name, int fb, const char* unit) {
+              char b[48];
+              int t = std::isfinite(all) ? (int) all : fb;
+              if (std::isfinite(on)) snprintf(b, sizeof(b), "%s: %d/%d%s", name, (int) on, t, unit);
+              else snprintf(b, sizeof(b), "%s: #757575 --#/%d%s", name, t, unit);
+              lv_label_set_text(lbl, b);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(0xFFFFFF), 0);
+            };
+            set_cnt(id(home_light_label),     id(ov_light_on),     id(ov_light_all),     "电灯", 34, "盏");
+            set_cnt(id(home_curtain_label),   id(ov_curtain_closed), id(ov_curtain_all),  "窗帘", 6,  "幅");
+            set_cnt(id(home_climate_label),   id(ov_climate_on),   id(ov_climate_all),   "空调", 4,  "台");
+            set_cnt(id(home_equipment_label), id(ov_appliance_on), id(ov_appliance_all), "电器", 20, "台");
+          }
+
+          // ===== 行4~5 中列：今日能耗 =====
+          {
+            auto fmt_val = [](lv_obj_t* lbl, const char* name, float v,
+                              const char* unit, int prec) {
+              char out[48];
+              if (!std::isfinite(v)) {
+                snprintf(out, sizeof(out), "%s: #757575 --#", name);
+              } else if (prec == 0) {
+                snprintf(out, sizeof(out), "%s: %.0f%s", name, v, unit);
+              } else if (prec == 2) {
+                snprintf(out, sizeof(out), "%s: %.2f%s", name, v, unit);
+              } else {
+                snprintf(out, sizeof(out), "%s: %.1f%s", name, v, unit);
+              }
+              lv_label_set_text(lbl, out);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(0xFFFFFF), 0);
+            };
+            fmt_val(id(home_voltage_label), "电压", id(ov_voltage), "V", 0);
+            fmt_val(id(home_water_pressure_label),   "水压", id(ov_water),   "bar", 1);
+            fmt_val(id(home_gas_label),     "用气", id(ov_gas),     "m³", 2);
+            fmt_val(id(home_energy_today_label), "用电", id(env_energy), "kWh", 2);
+          }
+
+          // ===== 行4~5 右列：在线设备 A / B =====
+          {
+            auto set_dev = [](lv_obj_t* name_lbl, lv_obj_t* state_lbl,
+                              const std::string& name, float online, const char* fallback) {
+              lv_label_set_text(name_lbl, name.empty() ? fallback : name.c_str());
+              if (!std::isfinite(online)) {
+                lv_label_set_text(state_lbl, "--");
+                lv_obj_set_style_text_color(state_lbl, lv_color_hex(0x8AA6C8), 0);
+              } else {
+                lv_label_set_text(state_lbl, online > 0.5f ? "在线" : "离线");
+                lv_obj_set_style_text_color(state_lbl,
+                    lv_color_hex(online > 0.5f ? 0x59D98B : 0x8AA6C8), 0);
+              }
+            };
+            set_dev(id(home_dev_a_name), id(home_dev_a_state),
+                    id(ov_dev_a_name), id(ov_dev_a_online), "设备 A");
+            set_dev(id(home_dev_b_name), id(home_dev_b_state),
+                    id(ov_dev_b_name), id(ov_dev_b_online), "设备 B");
+          }

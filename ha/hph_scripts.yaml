@@ -1,0 +1,150 @@
+# ==========================================================
+# HPH (HA Home Portal) — HA 侧脚本（部署到 W:/scripts.yaml）
+#   configuration.yaml: script: !include scripts.yaml
+#   hph_light_on_one：屏上点"开"时调用，展开传入的分区灯组，
+#   只 turn_on 其中第一盏灯（用户要求：开灯只开一盏；关灯全屋全关）
+# ==========================================================
+hph_light_on_one:
+  alias: "HPH: 分区只开一盏灯"
+  description: "传入分区灯组 entity_id，只打开组内第一盏灯；可选 brightness_pct"
+  fields:
+    group:
+      name: 分区灯组
+      description: 要开启的分区灯组 entity_id
+      required: true
+      example: light.ke_ting_deng_guang
+    brightness_pct:
+      name: 亮度百分比
+      description: 可选，1-100
+      required: false
+      example: 60
+  sequence:
+    - variables:
+        hph_members: >-
+          {{ expand(group) | map(attribute='entity_id') | list }}
+    - choose:
+        - conditions: "{{ hph_members | length > 0 }}"
+          sequence:
+            - variables:
+                hph_one: "{{ hph_members[0] }}"
+            - choose:
+                - conditions: "{{ brightness_pct is defined and brightness_pct != none }}"
+                  sequence:
+                    - action: light.turn_on
+                      target:
+                        entity_id: "{{ hph_one }}"
+                      data:
+                        brightness_pct: "{{ brightness_pct | int }}"
+              default:
+                - action: light.turn_on
+                  target:
+                    entity_id: "{{ hph_one }}"
+      default:
+        - action: light.turn_on
+          target:
+            entity_id: "{{ group }}"
+# 音乐控制：电视常处于关机态，直接发 media_play_pause 无效果。
+# 先 turn_on，再按 cmd 执行；cmd: play_pause / next / prev / volume
+hph_media_cmd:
+  alias: "HPH: 媒体控制（先开机）"
+  description: "传入 cmd，先打开播放器再执行播放/上下曲"
+  fields:
+    cmd:
+      name: 命令
+      required: true
+      example: play_pause
+    volume:
+      name: 音量 0-1
+      required: false
+      example: 0.5
+  sequence:
+    - action: media_player.turn_on
+      target:
+        entity_id: media_player.esplayer_main
+      continue_on_error: true
+    - choose:
+        - conditions: "{{ cmd == 'play_pause' }}"
+          sequence:
+            - action: media_player.media_play_pause
+              target:
+                entity_id: media_player.esplayer_main
+        - conditions: "{{ cmd == 'next' }}"
+          sequence:
+            - action: media_player.media_next_track
+              target:
+                entity_id: media_player.esplayer_main
+        - conditions: "{{ cmd == 'prev' }}"
+          sequence:
+            - action: media_player.media_previous_track
+              target:
+                entity_id: media_player.esplayer_main
+        - conditions: "{{ cmd == 'volume' and volume is defined }}"
+          sequence:
+            - action: media_player.volume_set
+              target:
+                entity_id: media_player.esplayer_main
+              data:
+                volume_level: "{{ volume | float }}"
+# 场景四卡：离家 / 休息 / 语音 / 感应，动作照抄 HA 中控右列快捷栏
+hph_scene_away:
+  alias: "HPH: 场景-离家"
+  description: "全屋灯关 + 4 台空调关"
+  sequence:
+    - action: light.turn_off
+      target:
+        entity_id: light.quan_wu_deng_guang
+    - action: climate.turn_off
+      target:
+        entity_id:
+          - climate.208907215082288_climate
+          - climate.208907213270301_climate
+          - climate.210006724901473_climate
+          - climate.210006724901502_climate
+hph_scene_rest:
+  alias: "HPH: 场景-休息"
+  description: "全屋灯关，主卧床头灯微亮，主卧窗帘关"
+  sequence:
+    - action: light.turn_off
+      target:
+        entity_id: light.quan_wu_deng_guang
+    - action: light.turn_on
+      target:
+        entity_id: light.zhu_wo_chuang_tou_deng_switch
+      data:
+        brightness: 60
+    - action: cover.close_cover
+      target:
+        entity_id: cover.lumi_hmcn02_ecb8_curtain
+hph_scene_voice:
+  alias: "HPH: 场景-语音播报"
+  description: "切换语音播报开关"
+  sequence:
+    - action: switch.toggle
+      target:
+        entity_id: switch.voice_broadcast
+hph_scene_motion:
+  alias: "HPH: 场景-感应开关"
+  description: "4 路人体感应：有开则全关，否则全开"
+  sequence:
+    - variables:
+        hph_motion_switches:
+          - switch.ci_wo_gan_ying_kai_guan
+          - switch.fang_jian_gan_ying_kai_guan
+          - switch.zhu_wo_gan_ying_kai_guan
+          - switch.shu_fang_gan_ying_kai_guan
+        hph_motion_on_count: >-
+          {% set n = namespace(v=0) %}
+          {% for e in hph_motion_switches %}
+            {% if is_state(e, 'on') %}{% set n.v = n.v + 1 %}{% endif %}
+          {% endfor %}
+          {{ n.v }}
+    - choose:
+        - conditions: "{{ hph_motion_on_count | int > 0 }}"
+          sequence:
+            - action: switch.turn_off
+              target:
+                entity_id: "{{ hph_motion_switches }}"
+      default:
+        - action: switch.turn_on
+          target:
+            entity_id: "{{ hph_motion_switches }}"

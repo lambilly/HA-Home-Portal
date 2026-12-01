@@ -1,0 +1,792 @@
+# ==========================================================
+# 三级页：网络（概览菜单「网络」键进入，参照 HSR page_network 移植）
+#   行1 y49 h50 ：外网 IP / 已连接时长（WAN）
+#   行2 y109 h41：主机 / 网关 / 无线 / 路由 / 语音 五格在线数
+#   行3 y160 h153：网络运行 | NAS运行 | 风扇运行 三列（标题+横线+四行）
+#   数据全部来自下行 cmd/frame 的 ov_* 扩展字段（直读 globals），
+#   不可用显示 --；10s 巡检 + 状态签名闸门，静态时零 LVGL 写操作
+# ==========================================================
+
+lvgl:
+  pages:
+    - id: network_page
+      width: 480
+      height: 320
+      bg_color: 0x0A0F18
+      scrollable: false
+      scrollbar_mode: "OFF"
+      on_load:
+        - lambda: 'id(hph_current_page) = 2;'   # 网络动态页：标记本页可见，开启本页重 interval
+      widgets:
+        # ============ 行1：外网 IP / 已连接时长 (y49 h50) ============
+        - obj:
+            x: 10
+            y: 49
+            width: 460
+            height: 50
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: -2
+                  text: "\U000F0A5F"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x4FC3F7
+              - label:
+                  id: net_ip_label
+                  align: left_mid
+                  x: 20
+                  text: "外网IP: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+              - label:
+                  align: left_mid
+                  x: 271
+                  text: "\U000F0FA8"
+                  text_font: mdi_icons_20
+                  height: 18
+                  text_color: 0x59D98B
+              - label:
+                  id: net_uptime_label
+                  align: left_mid
+                  x: 293
+                  text: "已连接: #757575 --#"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+                  recolor: true
+
+        # ============ 行2：五格在线数 (y105 h41) ============
+        # 460 - 4*8 = 428 → 428/5 = 85.6 → 宽 [86,86,86,85,85]，x = 10/104/198/292/385
+        - obj:
+            x: 10
+            y: 109
+            width: 86
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: net_server_icon
+                  align: left_mid
+                  x: -5
+                  text: "\U000F048B"
+                  text_font: mdi_icons
+                  text_color: 0x8AA6C8
+              - label:
+                  id: net_server_label
+                  align: left_mid
+                  x: 11
+                  text: "主机: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+        - obj:
+            x: 104
+            y: 109
+            width: 86
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: net_gateway_icon
+                  align: left_mid
+                  x: -5
+                  text: "\U000F1087"
+                  text_font: mdi_icons
+                  text_color: 0x8AA6C8
+              - label:
+                  id: net_gateway_label
+                  align: left_mid
+                  x: 11
+                  text: "网关: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+        - obj:
+            x: 198
+            y: 109
+            width: 86
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: net_ap_icon
+                  align: left_mid
+                  x: -5
+                  text: "\U000F05A9"
+                  text_font: mdi_icons
+                  text_color: 0x8AA6C8
+              - label:
+                  id: net_ap_label
+                  align: left_mid
+                  x: 11
+                  text: "无线: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+        - obj:
+            x: 292
+            y: 109
+            width: 85
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: net_router_icon
+                  align: left_mid
+                  x: -5
+                  text: "\U000F07AE"
+                  text_font: mdi_icons
+                  text_color: 0x8AA6C8
+              - label:
+                  id: net_router_label
+                  align: left_mid
+                  x: 11
+                  text: "路由: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+        # 第5格：ASR 语音设备在线数
+        - obj:
+            x: 385
+            y: 109
+            width: 85
+            height: 41
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  id: net_asr_icon
+                  align: left_mid
+                  x: -5
+                  text: "\U000F05CB"
+                  text_font: mdi_icons
+                  text_color: 0x8AA6C8
+              - label:
+                  id: net_asr_label
+                  align: left_mid
+                  x: 11
+                  text: "语音: --"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+
+        # ============ 行3：三列 (y150 h153) ============
+        # 460 - 2*6 = 448 → [150,149,149]，x = 10 / 166 / 321
+        # ---- 左列：网络运行 ----
+        - obj:
+            x: 10
+            y: 160
+            width: 150
+            height: 153
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -59
+                  height: 18
+                  text: "\U000F0002"
+                  text_font: mdi_icons
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 24
+                  y: -60
+                  text: "网络运行"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - obj:
+                  x: 5
+                  y: 8
+                  width: 100
+                  height: 1
+                  bg_color: 0xFFFFFF
+                  bg_opa: 40%
+                  border_width: 1
+                  outline_width: 1
+                  radius: 0
+                  scrollable: false
+                  clickable: false
+              # 第1行：上传（路由器上传速度）
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -32
+                  text: "\U000F0552"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  id: net_run_upload_label
+                  align: left_mid
+                  x: 24
+                  y: -32
+                  text: "上传: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第2行：下载
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: -4
+                  text: "\U000F01DA"
+                  text_font: mdi_icons
+                  text_color: 0x5AA9FF
+              - label:
+                  id: net_run_download_label
+                  align: left_mid
+                  x: 24
+                  y: -4
+                  text: "下载: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第3行：代理在线（iStoreOS GitHub 代理可达性）
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: 24
+                  text: "\U000F059F"
+                  text_font: mdi_icons
+                  text_color: 0xB39DFF
+              - label:
+                  id: net_run_proxy_label
+                  align: left_mid
+                  x: 24
+                  y: 24
+                  text: "代理在线: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第4行：GitHub 延迟
+              - label:
+                  align: left_mid
+                  x: 5
+                  y: 52
+                  text: "\U000F051F"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  id: net_run_latency_label
+                  align: left_mid
+                  x: 24
+                  y: 52
+                  text: "GitHub: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+
+        # ---- 中列：NAS运行 ----
+        - obj:
+            x: 166
+            y: 160
+            width: 149
+            height: 153
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 2
+                  y: -58
+                  height: 18
+                  text: "\U000F08F3"
+                  text_font: mdi_icons
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 20
+                  y: -60
+                  text: "NAS运行"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - obj:
+                  x: 2
+                  y: 8
+                  width: 100
+                  height: 1
+                  bg_color: 0xFFFFFF
+                  bg_opa: 40%
+                  border_width: 1
+                  outline_width: 1
+                  radius: 0
+                  scrollable: false
+                  clickable: false
+              # 第1行：CPU利用率
+              - label:
+                  align: left_mid
+                  x: 2
+                  y: -32
+                  text: "\U000F0EE0"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  id: net_nas_cpu_label
+                  align: left_mid
+                  x: 20
+                  y: -32
+                  text: "CPU利用: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第2行：内存可用
+              - label:
+                  align: left_mid
+                  x: 2
+                  y: -4
+                  text: "\U000F035B"
+                  text_font: mdi_icons
+                  text_color: 0xB39DFF
+              - label:
+                  id: net_nas_mem_label
+                  align: left_mid
+                  x: 20
+                  y: -4
+                  text: "内存可用: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第3行：上传
+              - label:
+                  align: left_mid
+                  x: 2
+                  y: 24
+                  text: "\U000F0552"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  id: net_nas_upload_label
+                  align: left_mid
+                  x: 20
+                  y: 24
+                  text: "上传: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              # 第4行：下载
+              - label:
+                  align: left_mid
+                  x: 2
+                  y: 52
+                  text: "\U000F01DA"
+                  text_font: mdi_icons
+                  text_color: 0x5AA9FF
+              - label:
+                  id: net_nas_download_label
+                  align: left_mid
+                  x: 20
+                  y: 52
+                  text: "下载: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+
+        # ---- 右列：风扇运行 ----
+        - obj:
+            x: 321
+            y: 160
+            width: 149
+            height: 153
+            bg_color: 0x16345C
+            border_width: 1
+            outline_width: 0
+            radius: 10
+            scrollable: false
+            widgets:
+              - label:
+                  align: left_mid
+                  x: 1
+                  y: -59
+                  height: 18
+                  text: "\U000F0210"
+                  text_font: mdi_icons
+                  text_color: 0x4FD8FA
+              - label:
+                  align: left_mid
+                  x: 19
+                  y: -60
+                  text: "风扇运行"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+              - obj:
+                  x: 1
+                  y: 8
+                  width: 100
+                  height: 1
+                  bg_color: 0xFFFFFF
+                  bg_opa: 40%
+                  border_width: 1
+                  outline_width: 1
+                  radius: 0
+                  scrollable: false
+                  clickable: false
+              # 第1行：前扇 + 温度
+              - label:
+                  align: left_mid
+                  x: 1
+                  y: -32
+                  text: "\U000F0210"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  id: net_fan_front_label
+                  align: left_mid
+                  x: 19
+                  y: -32
+                  text: "前扇: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              - label:
+                  align: left_mid
+                  x: 79
+                  y: -32
+                  text: "\U000F050F"
+                  text_font: mdi_icons
+                  text_color: 0xFF5252
+              - label:
+                  id: net_temp_front_label
+                  align: left_mid
+                  x: 95
+                  y: -32
+                  text: "--"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+              # 第2行：后扇 + 温度
+              - label:
+                  align: left_mid
+                  x: 1
+                  y: -4
+                  text: "\U000F0210"
+                  text_font: mdi_icons
+                  text_color: 0xB39DFF
+              - label:
+                  id: net_fan_back_label
+                  align: left_mid
+                  x: 19
+                  y: -4
+                  text: "后扇: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              - label:
+                  align: left_mid
+                  x: 79
+                  y: -4
+                  text: "\U000F050F"
+                  text_font: mdi_icons
+                  text_color: 0xFFB74D
+              - label:
+                  id: net_temp_back_label
+                  align: left_mid
+                  x: 95
+                  y: -4
+                  text: "--"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+              # 第3行：进扇 + 温度
+              - label:
+                  align: left_mid
+                  x: 1
+                  y: 24
+                  text: "\U000F0210"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  id: net_fan_in_label
+                  align: left_mid
+                  x: 19
+                  y: 24
+                  text: "进扇: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              - label:
+                  align: left_mid
+                  x: 79
+                  y: 24
+                  text: "\U000F050F"
+                  text_font: mdi_icons
+                  text_color: 0xFFD54F
+              - label:
+                  id: net_temp_in_label
+                  align: left_mid
+                  x: 95
+                  y: 24
+                  text: "--"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+              # 第4行：出扇 + 温度
+              - label:
+                  align: left_mid
+                  x: 1
+                  y: 52
+                  text: "\U000F0210"
+                  text_font: mdi_icons
+                  text_color: 0x5AA9FF
+              - label:
+                  id: net_fan_out_label
+                  align: left_mid
+                  x: 19
+                  y: 52
+                  text: "出扇: #757575 --#"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+                  recolor: true
+              - label:
+                  align: left_mid
+                  x: 79
+                  y: 52
+                  text: "\U000F050F"
+                  text_font: mdi_icons
+                  text_color: 0x59D98B
+              - label:
+                  id: net_temp_out_label
+                  align: left_mid
+                  x: 95
+                  y: 52
+                  text: "--"
+                  text_font: ui_font_small
+                  text_color: 0x8AA6C8
+
+        # ============ 左上角返回（粉箭头，回概览菜单） ============
+        - button:
+            align: top_left
+            x: 8
+            y: 4
+            width: 52
+            height: 36
+            bg_color: 0x1B3A5E
+            border_width: 0
+            outline_width: 0
+            radius: 8
+            on_press:
+              - lvgl.page.show: overview_page
+            widgets:
+              - label:
+                  align: center
+                  text: "\U000F0141"
+                  text_font: mdi_icons_36
+                  text_color: 0x59D98B
+        # 页面标题（返回键右侧，字体字号同窗帘标题）
+        - label:
+            align: top_left
+            x: 68
+            y: 12
+            text: "网络动态"
+            text_font: ui_font_medium
+            text_color: 0x59D98B
+
+interval:
+  # 网络页 10s 巡检（数据变化慢）+ 签名闸门
+  - interval: 10s
+    then:
+      - lambda: |-
+          if (!id(lvgl_ready)) return;
+          // 页面可见性闸门：离开本页立即停后台刷新，释放主循环（触摸/切页响应）
+          if (id(hph_current_page) != 2) return;   // 网络动态页
+          if (id(hph_screen_off)) return;
+
+          // 状态签名：任一字段变化才整批刷新，静态时零 LVGL 写操作
+          //   24 个实参 = 24 个占位符（%s + 23 float，精度按字段语义）
+          {
+            char sg[512];
+            snprintf(sg, sizeof(sg),
+                     "%s|%.0f|%.0f|%.1f|%.1f|%.0f|%.0f|%.0f|%.0f|%.0f|%.0f|%.1f|%.1f|%.0f|"
+                     "%.0f|%.0f|%.0f|%.0f|%.1f|%.1f|%.1f|%.1f|%.0f|%.0f",
+                     id(ov_ext_ip).c_str(), id(ov_wan_st), id(ov_wan_up),
+                     id(ov_net_up), id(ov_net_down),
+                     id(ov_server), id(ov_gateway), id(ov_apc), id(ov_router), id(ov_asr),
+                     id(ov_proxy), id(ov_github), id(ov_nas_cpu), id(ov_nas_mem),
+                     id(ov_nas_up), id(ov_nas_down),
+                     id(ov_fan1_rpm), id(ov_fan2_rpm), id(ov_fan1_pct), id(ov_fan2_pct),
+                     id(ov_tmp_front), id(ov_tmp_back),
+                     id(ov_fan_in), id(ov_fan_out));
+            static std::string last_sig;
+            if (std::string(sg) == last_sig) return;
+            last_sig = sg;
+          }
+
+          char buf[64];
+
+          // ===== 行1：外网 IP / 已连接时长 =====
+          {
+            const std::string& ip = id(ov_ext_ip);
+            if (ip.empty()) snprintf(buf, sizeof(buf), "外网IP: #757575 --#");
+            else            snprintf(buf, sizeof(buf), "外网IP: %s", ip.c_str());
+            lv_label_set_text(id(net_ip_label), buf);
+            lv_obj_set_style_text_color(id(net_ip_label), lv_color_hex(0xFFFFFF), 0);
+          }
+          {
+            const float st = id(ov_wan_st);
+            const float secs = id(ov_wan_up);
+            bool offline = false;
+            if (st < 0) {
+              snprintf(buf, sizeof(buf), "已连接: #757575 --#");
+            } else if (st == 0) {
+              snprintf(buf, sizeof(buf), "已连接: 离线");
+              offline = true;   // 离线整行灰
+            } else if (!std::isfinite(secs) || secs < 0) {
+              snprintf(buf, sizeof(buf), "已连接: #757575 --#");
+            } else {
+              // 单位自适应：<1小时显示分钟，<1天显示小时，否则 天+小时
+              int total = (int) secs;
+              if (total < 3600)       snprintf(buf, sizeof(buf), "已连接: %d分钟", total / 60);
+              else if (total < 86400) snprintf(buf, sizeof(buf), "已连接: %d小时%d分", total / 3600, (total % 3600) / 60);
+              else                    snprintf(buf, sizeof(buf), "已连接: %d天%d小时", total / 86400, (total % 86400) / 3600);
+            }
+            lv_obj_set_style_text_color(id(net_uptime_label),
+                                        lv_color_hex(offline ? 0x8AA6C8 : 0xFFFFFF), 0);
+            lv_label_set_text(id(net_uptime_label), buf);
+          }
+
+          // ===== 行2：五格在线数（>0 各格固定色 / =0 红 / 无数据灰）=====
+          {
+            auto set_cnt = [](lv_obj_t* lbl, lv_obj_t* icon, float v,
+                              const char* name, uint32_t on_color) {
+              char b[40];
+              if (!std::isfinite(v)) snprintf(b, sizeof(b), "%s: --", name);
+              else snprintf(b, sizeof(b), "%s: %d", name, (int) v);
+              lv_label_set_text(lbl, b);
+              const uint32_t c = !std::isfinite(v) ? 0x8AA6C8
+                                 : (v > 0.0f ? on_color : 0xFF5252);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(c), 0);
+              lv_obj_set_style_text_color(icon, lv_color_hex(c), 0);
+            };
+            set_cnt(id(net_server_label),  id(net_server_icon),  id(ov_server),  "主机", 0xFF5252);
+            set_cnt(id(net_gateway_label), id(net_gateway_icon), id(ov_gateway), "网关", 0xB39DFF);
+            set_cnt(id(net_ap_label),      id(net_ap_icon),      id(ov_apc),     "无线", 0xFFB74D);
+            set_cnt(id(net_router_label),  id(net_router_icon),  id(ov_router),  "路由", 0x5AA9FF);
+            set_cnt(id(net_asr_label),     id(net_asr_icon),     id(ov_asr),     "语音", 0x59D98B);
+          }
+
+          // ===== 行3 左列：网络运行 =====
+          {
+            // 上传/下载：HA 实体 KiB/s 透传，屏上按 KB/s 显示
+            char b[48];
+            const float up = id(ov_net_up);
+            if (!std::isfinite(up) || up < 0.0f) snprintf(b, sizeof(b), "上传: #757575 --#");
+            else                                 snprintf(b, sizeof(b), "上传: %.1f KB/s", up);
+            lv_label_set_text(id(net_run_upload_label), b);
+            lv_obj_set_style_text_color(id(net_run_upload_label), lv_color_hex(0xFFFFFF), 0);
+
+            const float down = id(ov_net_down);
+            if (!std::isfinite(down) || down < 0.0f) snprintf(b, sizeof(b), "下载: #757575 --#");
+            else                                     snprintf(b, sizeof(b), "下载: %.1f KB/s", down);
+            lv_label_set_text(id(net_run_download_label), b);
+            lv_obj_set_style_text_color(id(net_run_download_label), lv_color_hex(0xFFFFFF), 0);
+
+            // 代理在线：-1 -- 灰 / 1 连通绿 / 0 断开红
+            const float proxy = id(ov_proxy);
+            if (proxy < 0)      snprintf(b, sizeof(b), "代理在线: #757575 --#");
+            else if (proxy > 0) snprintf(b, sizeof(b), "代理在线: #59D98B 连通#");
+            else                snprintf(b, sizeof(b), "代理在线: #FF5252 断开#");
+            lv_label_set_text(id(net_run_proxy_label), b);
+            lv_obj_set_style_text_color(id(net_run_proxy_label), lv_color_hex(0xFFFFFF), 0);
+
+            const float lat = id(ov_github);
+            if (!std::isfinite(lat) || lat < 0.0f) snprintf(b, sizeof(b), "GitHub: #757575 --#");
+            else                                   snprintf(b, sizeof(b), "GitHub: %.0f ms", lat);
+            lv_label_set_text(id(net_run_latency_label), b);
+            lv_obj_set_style_text_color(id(net_run_latency_label), lv_color_hex(0xFFFFFF), 0);
+          }
+
+          // ===== 行3 中列：NAS运行 =====
+          {
+            // CPU / 内存：百分比超阈值变色（CPU 70/90；内存 75/92），常态白
+            auto set_pct = [](lv_obj_t* lbl, float v, const char* name,
+                              int warn, int danger) {
+              char b[40];
+              if (!std::isfinite(v)) snprintf(b, sizeof(b), "%s: #757575 --#", name);
+              else snprintf(b, sizeof(b), "%s: %d%%", name, (int) v);
+              lv_label_set_text(lbl, b);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(
+                  !std::isfinite(v) ? 0xFFFFFF
+                  : ((int) v >= danger ? 0xFF5252 : ((int) v >= warn ? 0xFFD54F : 0xFFFFFF))), 0);
+            };
+            set_pct(id(net_nas_cpu_label), id(ov_nas_cpu), "CPU利用", 70, 90);
+            set_pct(id(net_nas_mem_label), id(ov_nas_mem), "内存可用", 75, 92);
+
+            // 网速：B/s 自适应 KB/s / MB/s
+            auto set_rate = [](lv_obj_t* lbl, float v, const char* name) {
+              char b[40];
+              if (!std::isfinite(v) || v < 0)          snprintf(b, sizeof(b), "%s: #757575 --#", name);
+              else if (v < 1024.0f)                    snprintf(b, sizeof(b), "%s: %d B/s", name, (int) v);
+              else if (v < 1024.0f * 1024.0f)          snprintf(b, sizeof(b), "%s: %.1f KB/s", name, v / 1024.0f);
+              else                                     snprintf(b, sizeof(b), "%s: %.2f MB/s", name, v / 1048576.0f);
+              lv_label_set_text(lbl, b);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(0xFFFFFF), 0);
+            };
+            set_rate(id(net_nas_upload_label),   id(ov_nas_up),   "上传");
+            set_rate(id(net_nas_download_label), id(ov_nas_down), "下载");
+          }
+
+          // ===== 行3 右列：风扇四路 + 四路温度 =====
+          {
+            // 转速档：停灰 / ≤50% 黄 / 51~80% 橙 / >80% 红；无百分比显示转数
+            auto set_fan = [](lv_obj_t* lbl, float rpm, float pct, const char* name) {
+              char b[48];
+              if (!std::isfinite(rpm))        snprintf(b, sizeof(b), "%s: #757575 --#", name);
+              else if (rpm < 1.0f)            snprintf(b, sizeof(b), "%s: #757575 停#", name);
+              else if (std::isfinite(pct)) {
+                const char* c = pct > 80.0f ? "FF5252" : (pct > 50.0f ? "FFB74D" : "FFD54F");
+                snprintf(b, sizeof(b), "%s: #%s %d%%#", name, c, (int) pct);
+              } else                          snprintf(b, sizeof(b), "%s: #FFD54F %d转#", name, (int) rpm);
+              lv_label_set_text(lbl, b);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(0xFFFFFF), 0);
+            };
+            set_fan(id(net_fan_front_label), id(ov_fan1_rpm), id(ov_fan1_pct), "前扇");
+            set_fan(id(net_fan_back_label),  id(ov_fan2_rpm), id(ov_fan2_pct), "后扇");
+
+            // 进扇/出扇是开关：开黄 / 关灰 / 未知 --
+            auto set_sw_fan = [](lv_obj_t* lbl, float v, const char* name) {
+              char b[48];
+              if (v < 0) snprintf(b, sizeof(b), "%s: #757575 --#", name);
+              else snprintf(b, sizeof(b), "%s: #%s %s#", name,
+                            v > 0 ? "FFD54F" : "757575", v > 0 ? "开" : "关");
+              lv_label_set_text(lbl, b);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(0xFFFFFF), 0);
+            };
+            set_sw_fan(id(net_fan_in_label),  id(ov_fan_in),  "进扇");
+            set_sw_fan(id(net_fan_out_label), id(ov_fan_out), "出扇");
+
+            // 四路温度（进/出扇无独立温度实体，复用前/后温度，与 HSR 一致）
+            auto set_temp = [](lv_obj_t* lbl, float v) {
+              char b[24];
+              if (!std::isfinite(v)) snprintf(b, sizeof(b), "--");
+              else snprintf(b, sizeof(b), "%.0f℃", v);
+              lv_label_set_text(lbl, b);
+              lv_obj_set_style_text_color(lbl, lv_color_hex(std::isfinite(v) ? 0xFFFFFF : 0x8AA6C8), 0);
+            };
+            set_temp(id(net_temp_front_label), id(ov_tmp_front));
+            set_temp(id(net_temp_back_label),  id(ov_tmp_back));
+            set_temp(id(net_temp_in_label),    id(ov_tmp_front));
+            set_temp(id(net_temp_out_label),   id(ov_tmp_back));
+          }

@@ -1,0 +1,30 @@
+# ==========================================================
+# HPH (HA Home Portal) — 在线状态与心跳
+#   LWT：ESPHome 自动发布 <topic_prefix>/status（online / offline），
+#        即 esphome/ha-home-portal/status，落在根下，不与自定义 state/ 命名空间冲突
+#   心跳：屏每 45s 发一次 esphome/ha-home-portal/state/heartbeat（payload=1），
+#        可用该 sensor 的 last_updated 做「超过 45s 无心跳 = 离线」
+#        （与 HSR 统一；内存观察走固件 debug sensor 的 Free Heap 实体）
+# ==========================================================
+
+mqtt:
+  binary_sensor:
+    - name: "Screen Online"
+      unique_id: hph_display_online
+      state_topic: esphome/ha-home-portal/status
+      payload_on: online
+      payload_off: offline
+      device_class: connectivity
+      icon: mdi:access-point-network
+      device:
+        identifiers: [hph_remote]
+        name: "HA Home Portal MQTT"
+
+  sensor:
+    - name: "Heartbeat"
+      unique_id: hph_display_heartbeat
+      state_topic: esphome/ha-home-portal/state/heartbeat
+      icon: mdi:pulse
+      device:
+        identifiers: [hph_remote]
+        name: "HA Home Portal MQTT"

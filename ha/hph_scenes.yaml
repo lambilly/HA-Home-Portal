@@ -1,0 +1,28 @@
+# ==========================================================
+# HPH (HA Home Portal) — 屏幕四场景（HA 原生 scene 配置）
+#   部署到 HA 的 W:/scenes.yaml（configuration.yaml: scene: !include scenes.yaml）
+#   ★ 必须放在 scenes.yaml，不能放 packages/ 里的独立 yaml：
+#     主配置已声明 scene:，package 里的 scene: 会被覆盖 → 实体不创建 → 按钮无反应
+#   entity_id 由 name 生成：hph_hui_jia → scene.hph_hui_jia（用 ASCII 名，避免中文名生成出 scene.hph_回家 对不上按钮）
+#   所有灯/窗帘实体均已核对存在于 HA entity_registry
+# ==========================================================
+- name: "hph_hui_jia"
+  entities:
+    light.ke_ting_deng_guang: "on"
+    light.can_ting_deng_guang: "on"
+    cover.quan_wu_chuang_lian: "open"
+
+- name: "hph_li_jia"
+  entities:
+    light.quan_wu_deng_guang: "off"
+    cover.quan_wu_chuang_lian: "close"
+
+- name: "hph_hui_ke"
+  entities:
+    light.ke_ting_deng_guang: "on"
+    light.can_ting_deng_guang: "on"
+
+- name: "hph_shui_mian"
+  entities:
+    light.quan_wu_deng_guang: "off"
+    cover.quan_wu_chuang_lian: "close"

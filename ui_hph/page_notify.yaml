@@ -1,0 +1,276 @@
+# ==========================================================
+# 二级页：通知（8 槽环形缓冲 + 翻页 + 未读）
+#   入库在 ha-home-portal.yaml 的 cmd/notify 回调里走 ns_notify::push
+#   未读逐条消（mark_read：进页标当前条，翻页继续消）；正文用 GB2312 全量字库 ui_font_notify
+# ==========================================================
+
+script:
+  # 刷新通知页（MQTT 收到新通知、翻页、清空、进页都会调用）
+  - id: hph_notify_refresh
+    mode: restart
+    then:
+      - lambda: |-
+          if (ns_notify::count == 0) ns_notify::view = 0;
+          if (ns_notify::view >= ns_notify::count) ns_notify::view = ns_notify::count - 1;
+          if (ns_notify::view < 0) ns_notify::view = 0;
+      - if:
+          condition:
+            lambda: 'return id(lvgl_ready);'
+          then:
+            - lvgl.label.update:
+                id: notify_title_label
+                text: !lambda |-
+                  if (ns_notify::count == 0) return std::string("暂无消息");
+                  return ns_notify::at(ns_notify::view).title;
+            - lvgl.label.update:
+                id: notify_body_label
+                text: !lambda |-
+                  if (ns_notify::count == 0) return std::string("");
+                  return ns_notify::at(ns_notify::view).msg;
+            # 换成新的一条通知后，正文滚动复位到顶部
+            - lambda: 'lv_obj_scroll_to_y(id(notify_body_scroll), 0, LV_ANIM_OFF);'
+            # 收到时间（标题行右侧）：按当前通知的 ts 格式化 MM-DD HH:MM，无时间戳显示空
+            - lvgl.label.update:
+                id: notify_time_label
+                text: !lambda |-
+                  char tb[24] = "";
+                  if (ns_notify::count > 0) {
+                    const uint32_t tsv = ns_notify::at(ns_notify::view).ts;
+                    if (tsv > 0) {
+                      time_t tt = (time_t) tsv;
+                      struct tm tmv;
+                      localtime_r(&tt, &tmv);
+                      snprintf(tb, sizeof(tb), "%02d-%02d %02d:%02d",
+                               tmv.tm_mon + 1, tmv.tm_mday, tmv.tm_hour, tmv.tm_min);
+                    }
+                  }
+                  return std::string(tb);
+            - lvgl.label.update:
+                id: notify_count_label
+                text: !lambda |-
+                  char b[48];
+                  // 无消息时页码显示 0（否则 count=0 会算出 "1 / 0"）
+                  snprintf(b, sizeof(b), "%d / %d  未读 %d",
+                           (ns_notify::count == 0) ? 0 : ns_notify::view + 1,
+                           ns_notify::count, ns_notify::unread);
+                  return std::string(b);
+
+lvgl:
+  pages:
+    - id: notify_page
+      width: 480
+      height: 320
+      bg_color: 0x0A0F18
+      scrollable: false
+      scrollbar_mode: "OFF"
+      on_load:
+        # 进页不清未读：正在看的最新一条标记已读，之后翻一条消一条；
+        # 剩余未读保留，概览「通知 N」角标继续显示
+        - lambda: 'ns_notify::mark_read(ns_notify::view);'
+        - lambda: 'id(hph_current_page) = 255;'   # 通知页无重刷新：置哨兵停后台 interval
+        - script.execute: hph_notify_refresh
+      widgets:
+        # ---------------- 顶栏标题 / 未读计数 ----------------
+        - obj:
+            x: 10
+            y: 4
+            width: 460
+            height: 40
+            bg_color: 0x14243C
+            border_width: 0
+            outline_width: 0
+            radius: 10
+            # 与正文卡片一致：消除默认主题 padding，否则右对齐 label 的
+            # x 是相对内缩后的 content area，怎么调都与下面卡片的边距对不齐
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - label:
+                  align: center
+                  text: "通知"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+              - label:
+                  id: notify_count_label
+                  align: right_mid
+                  x: -16
+                  text: "0 / 0  未读 0"
+                  text_font: ui_font_small
+                  text_color: 0xFFFFFF
+
+        # ---------------- 左上角返回（橙箭头，与网络/系统同款 52×36，回概览菜单） ----------------
+        - button:
+            align: top_left
+            x: 8
+            y: 4
+            width: 52
+            height: 36
+            bg_color: 0x1B3A5E
+            border_width: 0
+            outline_width: 0
+            radius: 8
+            on_press:
+              - lvgl.page.show: overview_page
+            widgets:
+              - label:
+                  align: center
+                  text: "\U000F0141"
+                  text_font: mdi_icons_36
+                  text_color: 0xFFA726
+
+        # ---------------- 正文卡片 ----------------
+        - obj:
+            x: 10
+            y: 52
+            width: 460
+            height: 208
+            bg_color: 0x14243C
+            border_width: 0
+            outline_width: 0
+            radius: 12
+            # 关键：消除默认主题的 padding，否则子控件 x/y 会相对 content area
+            #       偏移，导致左右边距不对称、横线看似溢出。pad_all=0 后内容区
+            #       与卡片边框重合，下面坐标即为绝对像素。
+            pad_all: 0
+            scrollable: false
+            widgets:
+              # 青色横线：标题行（标题+时间）之下；y=32，下方正文 y54 起
+              #   16 > radius 12 避开圆角；卡片宽460：左16 + 宽428 + 右16 = 460 对称
+              - obj:
+                  x: 16
+                  y: 32
+                  width: 428
+                  height: 3
+                  radius: 2
+                  bg_color: 0x4FD8FA
+                  border_width: 0
+                  outline_width: 0
+              # 标题行：消息图标 + 标题（左）+ 收到时间（右）
+              #   图标与概览「通知」键同款铃铛 F009F、改主题黄 0xFFD54F；y12 补偿字形偏高，视觉垂直居中
+              #   图标 x16 与横线/正文左缘对齐，标题 x36 留 4px 间距
+              - label:
+                  x: 16
+                  y: 12
+                  text: "\U000F009F"
+                  text_font: mdi_icons
+                  text_color: 0xFFD54F
+              - label:
+                  id: notify_title_label
+                  x: 36
+                  y: 8
+                  text: "暂无消息"
+                  text_font: ui_font_notify_title
+                  text_color: 0xFFFFFF
+              # 收到时间：与标题同行右对齐（右距16），小字号青色；由刷新脚本按 ts 更新
+              - label:
+                  id: notify_time_label
+                  align: top_right
+                  x: -16
+                  y: 13
+                  text: ""
+                  text_font: ui_font_small
+                  text_color: 0x4FD8FA
+              # 正文：可触摸上下滚动的容器（长通知看全文）
+              #   左右边距 16，容器宽 428：16+428+16=460 对称；宽428≥NR折行425不二次折行
+              #   y=54 h=148 → 底部 202，与卡片底 208 留 6px（整体顺延但底部不变）
+              - container:
+                  id: notify_body_scroll
+                  x: 16
+                  y: 54
+                  width: 428
+                  height: 148
+                  bg_opa: TRANSP
+                  border_width: 0
+                  outline_width: 0
+                  radius: 0
+                  pad_all: 0
+                  scrollable: true
+                  scroll_dir: VER
+                  scrollbar_mode: "AUTO"
+                  # ESPHome 已知问题：触摸滚动需注册滚动事件才会生效
+                  on_scroll:
+                    - lambda: |-
+                        (void) lv_obj_get_scroll_y(id(notify_body_scroll));
+                  widgets:
+                    - label:
+                        id: notify_body_label
+                        x: 0
+                        y: 0
+                        width: 428
+                        text: ""
+                        text_font: ui_font_notify
+                        text_color: 0xD8E6F5
+                        recolor: true
+
+        # ---------------- 翻页 / 清空 ----------------
+        - button:
+            x: 10
+            y: 268
+            width: 144
+            height: 44
+            bg_color: 0x1B3A5E
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 10
+            on_click:
+              - lambda: |-
+                  if (ns_notify::count > 0) {
+                    ns_notify::view++;
+                    if (ns_notify::view >= ns_notify::count) ns_notify::view = ns_notify::count - 1;
+                    ns_notify::mark_read(ns_notify::view);
+                  }
+              - script.execute: hph_notify_refresh
+            widgets:
+              - label:
+                  align: center
+                  text: "上一条"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+
+        - button:
+            x: 168
+            y: 268
+            width: 144
+            height: 44
+            bg_color: 0x1B3A5E
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 10
+            on_click:
+              - lambda: |-
+                  if (ns_notify::view > 0) {
+                    ns_notify::view--;
+                    ns_notify::mark_read(ns_notify::view);
+                  }
+              - script.execute: hph_notify_refresh
+            widgets:
+              - label:
+                  align: center
+                  text: "下一条"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF
+
+        - button:
+            x: 326
+            y: 268
+            width: 144
+            height: 44
+            bg_color: 0x1B3A5E
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 10
+            on_click:
+              - lambda: |-
+                  ns_notify::clear_all();
+                  ns_notify::view = 0;
+                  ns_notify::unread = 0;
+              - script.execute: hph_notify_refresh
+            widgets:
+              - label:
+                  align: center
+                  text: "清空"
+                  text_font: ui_font_medium
+                  text_color: 0xFFFFFF

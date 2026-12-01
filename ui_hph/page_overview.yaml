@@ -1,0 +1,268 @@
+# ==========================================================
+# 二级页：概览（纯二级菜单，参照 HA Smart Remote 概览页改造）
+#   四个竖形键进入四个内容页：家居 / 网络 / 系统 / 通知
+#   按键样式参照竖形长条（109×248）：顶部色线 + 图标居中偏上 + 名称居中偏下
+#   顶栏：返回箭头（青色，回首页）+ 时间 + 天气温度
+#   四键配色（仅顶部色线与图标）：家居绿 59D98B / 网络粉 FF7EB3 / 系统紫 B39DFF / 通知橙 FFA726；
+#   按键底色/边框与其他按键完全一致（0x16345C / 0x2A5A8C），不按四键改背景。
+#   通知键名称带未读计数（ns_notify::unread），有未读时改绿。
+# ==========================================================
+
+lvgl:
+  pages:
+    - id: overview_page
+      width: 480
+      height: 320
+      bg_color: 0x0A0F18
+      scrollable: false
+      scrollbar_mode: "OFF"
+      on_load:
+        - lambda: 'id(hph_current_page) = 5;'   # 概览菜单页：标记本页可见，开启本页重 interval
+      widgets:
+        # ---------------- 顶栏：返回箭头 / 时间 / 天气 ----------------
+        - button:
+            align: top_left
+            x: 8
+            y: 4
+            width: 52
+            height: 36
+            bg_color: 0x1B3A5E
+            border_width: 0
+            outline_width: 0
+            radius: 8
+            on_press:
+              - lvgl.page.show: home_page
+            widgets:
+              - label:
+                  align: center
+                  text: "\U000F0141"
+                  text_font: mdi_icons_36
+                  text_color: 0x4FD8FA
+
+        # 页面标题（返回键右侧，颜色同首页按键）
+        - label:
+            align: top_left
+            x: 68
+            y: 12
+            text: "概览"
+            text_font: ui_font_medium
+            text_color: 0x59D98B
+        - label:
+            id: overview_datetime
+            align: top_mid
+            y: 14
+            text: "--:--"
+            text_font: ui_font_medium
+            text_color: 0xFFFFFF
+        - label:
+            id: overview_datetime_weather
+            align: top_right
+            x: -12
+            y: 14
+            text: "--"
+            text_font: ui_font_small
+            text_color: 0xFFFFFF
+
+        # ============ 家居（绿）· 竖形键 1 ============
+        - button:
+            x: 10
+            y: 52
+            width: 109
+            height: 248
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: dashboard_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 14
+                  width: 87
+                  height: 4
+                  radius: 2
+                  bg_color: 0xFF7EB3
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -52
+                  text: "\U000F02DC"
+                  text_font: mdi_icons_36
+                  text_color: 0xFF7EB3
+              - label:
+                  align: center
+                  y: 8
+                  width: 97
+                  long_mode: CLIP
+                  text_align: center
+                  text: "家居"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        # ============ 网络（粉）· 竖形键 2 ============
+        - button:
+            x: 127
+            y: 52
+            width: 109
+            height: 248
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: network_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 14
+                  width: 87
+                  height: 4
+                  radius: 2
+                  bg_color: 0x59D98B
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -52
+                  text: "\U000F0002"
+                  text_font: mdi_icons_36
+                  text_color: 0x59D98B
+              - label:
+                  align: center
+                  y: 8
+                  width: 97
+                  long_mode: CLIP
+                  text_align: center
+                  text: "网络"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        # ============ 系统（紫）· 竖形键 3 ============
+        - button:
+            x: 244
+            y: 52
+            width: 109
+            height: 248
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: system_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 14
+                  width: 87
+                  height: 4
+                  radius: 2
+                  bg_color: 0xB39DFF
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -52
+                  text: "\U000F029A"
+                  text_font: mdi_icons_36
+                  text_color: 0xB39DFF
+              - label:
+                  align: center
+                  y: 8
+                  width: 97
+                  long_mode: CLIP
+                  text_align: center
+                  text: "系统"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+        # ============ 通知（橙）· 竖形键 4 ============
+        - button:
+            x: 361
+            y: 52
+            width: 109
+            height: 248
+            bg_color: 0x16345C
+            border_width: 1
+            border_color: 0x2A5A8C
+            outline_width: 0
+            radius: 12
+            on_click:
+              - lvgl.page.show: notify_page
+            widgets:
+              - obj:
+                  align: top_mid
+                  y: 14
+                  width: 87
+                  height: 4
+                  radius: 2
+                  bg_color: 0xFFA726
+                  border_width: 0
+                  outline_width: 0
+              - label:
+                  align: center
+                  y: -52
+                  text: "\U000F009F"
+                  text_font: mdi_icons_36
+                  text_color: 0xFFA726
+              - label:
+                  id: overview_notify_label
+                  align: center
+                  y: 8
+                  width: 97
+                  long_mode: CLIP
+                  text_align: center
+                  text: "通知"
+                  text_font: ui_font_large
+                  text_color: 0xFFFFFF
+
+# 概览菜单 1s 巡检：时间 / 天气 / 通知未读数（未读只在变化时重写 label）
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (!id(lvgl_ready)) return;
+          if (id(hph_screen_off)) return;
+
+          char buf[40];
+
+          // 顶栏时间（分变化才重写，避免每秒整 label 失效）
+          {
+            auto now = id(system_time).now();
+            if (now.is_valid()) {
+              static int last_min = -1;
+              if (now.minute != last_min) {
+                last_min = now.minute;
+                snprintf(buf, sizeof(buf), "%02d:%02d", now.hour, now.minute);
+                lv_label_set_text(id(overview_datetime), buf);
+              }
+            }
+          }
+          // 顶栏天气 + 温度（与家居页行1 同源）
+          {
+            static std::string last_wx;
+            std::string wx = id(hph_weather_cn);
+            char wb[32];
+            if (wx.empty()) snprintf(wb, sizeof(wb), "--");
+            else if (std::isfinite(id(env_weather_temp)))
+              snprintf(wb, sizeof(wb), "%s %.0f℃", wx.c_str(), id(env_weather_temp));
+            else snprintf(wb, sizeof(wb), "%s", wx.c_str());
+            if (std::string(wb) != last_wx) { last_wx = wb; lv_label_set_text(id(overview_datetime_weather), wb); }
+          }
+          // 通知未读计数：名称「通知 N」+ 有未读改绿（进通知页即清零）
+          {
+            static int last_unread = -1;
+            int u = ns_notify::unread;
+            if (u != last_unread) {
+              last_unread = u;
+              char b[24];
+              snprintf(b, sizeof(b), u > 0 ? "通知 %d" : "通知", u);
+              lv_label_set_text(id(overview_notify_label), b);
+              lv_obj_set_style_text_color(id(overview_notify_label),
+                  lv_color_hex(u > 0 ? 0xFFA726 : 0xFFFFFF), 0);
+            }
+          }
