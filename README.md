@@ -17,7 +17,7 @@
 
 ## 项目简介
 
-HA Home Portal（简称 **HPH**）是一块运行 ESPHome 的 3.5 寸触控面板，通过 MQTT 与 Home Assistant 双向联动。整套系统由三部分组成：
+HA Home Portal（简称 **HPH**）是针对微雪 3.5 寸 ESP32-S3 触控屏开发板（LCDWIKI ES3C35P）开发、运行 ESPHome 的 3.5 寸触控面板，通过 MQTT 与 Home Assistant 双向联动。整套系统由三部分组成：
 
 ```
 ┌──────────────────────┐   MQTT (QoS1)   ┌──────────────────────┐
