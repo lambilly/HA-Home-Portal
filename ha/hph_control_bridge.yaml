@@ -8,7 +8,7 @@
 #   执行结果不需要单独回执：下一帧（5s）数据帧会自然回灌到屏上状态文字
 #
 #   ★ 部署前把 allowed_entities 改成你 HA 里真实的 entity_id
-#     （与 ui_hph/*.yaml 里六页按钮写的 entity 保持一致）
+#     （与 ui_ha_home_portal/*.yaml 里六页按钮写的 entity 保持一致）
 # ==========================================================
 
 automation:

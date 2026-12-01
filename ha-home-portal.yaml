@@ -4,7 +4,7 @@
 #   MQTT 统一根 esphome/ha-home-portal，方向由路径语义区分：
 #     cmd/   = HA → 屏   frame / notify / light / bright / sleep / autosleep / wake
 #     state/ = 屏 → HA   status / logs / heartbeat / free_heap / set
-#   UI：两级目录，首页 2 行 6 图标，二级页见 ui_hph/
+#   UI：两级目录，首页 2 行 6 图标，二级页见 ui_ha_home_portal/
 #   HA 侧配套包见 ha/，实体清单集中在 ha/hph_display_push.yaml 的 SLOT 表
 # ==========================================================
 
@@ -15,21 +15,21 @@ substitutions:
 
 packages:
   board: !include board/es3c35p.yaml
-  page_home: !include ui_hph/page_home.yaml
-  page_scene: !include ui_hph/page_scene.yaml
-  page_light: !include ui_hph/page_light.yaml
-  page_curtain: !include ui_hph/page_curtain.yaml
-  page_climate: !include ui_hph/page_climate.yaml
-  page_music: !include ui_hph/page_music.yaml
-  page_env: !include ui_hph/page_env.yaml
-  page_overview: !include ui_hph/page_overview.yaml
-  page_dashboard: !include ui_hph/page_dashboard.yaml
-  page_network: !include ui_hph/page_network.yaml
-  page_system: !include ui_hph/page_system.yaml
-  page_notify: !include ui_hph/page_notify.yaml
-  ui_common: !include ui_hph/ui_common.yaml
+  page_home: !include ui_ha_home_portal/page_home.yaml
+  page_scene: !include ui_ha_home_portal/page_scene.yaml
+  page_light: !include ui_ha_home_portal/page_light.yaml
+  page_curtain: !include ui_ha_home_portal/page_curtain.yaml
+  page_climate: !include ui_ha_home_portal/page_climate.yaml
+  page_music: !include ui_ha_home_portal/page_music.yaml
+  page_env: !include ui_ha_home_portal/page_env.yaml
+  page_overview: !include ui_ha_home_portal/page_overview.yaml
+  page_dashboard: !include ui_ha_home_portal/page_dashboard.yaml
+  page_network: !include ui_ha_home_portal/page_network.yaml
+  page_system: !include ui_ha_home_portal/page_system.yaml
+  page_notify: !include ui_ha_home_portal/page_notify.yaml
+  ui_common: !include ui_ha_home_portal/ui_common.yaml
 
-font: !include ui_hph/fonts.yaml
+font: !include ui_ha_home_portal/fonts.yaml
 
 esphome:
   name: ha-home-portal

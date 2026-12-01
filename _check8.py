@@ -7,7 +7,7 @@ L.add_multi_constructor("!", lambda l, s, n: l.construct_scalar(n) if isinstance
                         else (l.construct_sequence(n, True) if isinstance(n, yaml.SequenceNode)
                               else l.construct_mapping(n, True)))
 
-files = glob.glob("ui_hph/*.yaml") + glob.glob("ha/*.yaml") + ["ha-home-portal.yaml", "board/es3c35p.yaml"]
+files = glob.glob("ui_ha_home_portal/*.yaml") + glob.glob("ha/*.yaml") + ["ha-home-portal.yaml", "board/es3c35p.yaml"]
 bad = 0
 for f in files:
     try:
@@ -27,9 +27,9 @@ print("[2] id: %d defs / %d refs / %d missing" % (len(defs), len(refs), len(miss
 for k, v in sorted(missing.items()):
     print("    MISSING", k, "<-", ",".join(v))
 
-pc = open("ui_hph/page_climate.yaml", encoding="utf-8").read()
-uc = open("ui_hph/ui_common.yaml", encoding="utf-8").read()
-fy = open("ui_hph/fonts.yaml", encoding="utf-8").read()
+pc = open("ui_ha_home_portal/page_climate.yaml", encoding="utf-8").read()
+uc = open("ui_ha_home_portal/ui_common.yaml", encoding="utf-8").read()
+fy = open("ui_ha_home_portal/fonts.yaml", encoding="utf-8").read()
 
 print("[3] 旧 label 残留:", pc.count("detail_climate_temp_label"), "(应为0)")
 print("[4] 新 id 出现: temp_num=%d(定义1+脚本2+onload1=4) roomtemp=%d(定义1+刷新1=2)" %
@@ -51,16 +51,16 @@ ok = 0xF058E in rev.get("water-percent", [])
 print("[8] water-percent 码点核验:", ok)
 
 used = set(x.upper() for x in re.findall(r"\\U000F([0-9A-Fa-f]{4,5})",
-          pc + uc + open("ui_hph/page_light.yaml", encoding="utf-8").read()
-          + open("ui_hph/page_home.yaml", encoding="utf-8").read()
-          + open("ui_hph/page_scene.yaml", encoding="utf-8").read()
-          + open("ui_hph/page_music.yaml", encoding="utf-8").read()
-          + open("ui_hph/page_overview.yaml", encoding="utf-8").read()
+          pc + uc + open("ui_ha_home_portal/page_light.yaml", encoding="utf-8").read()
+          + open("ui_ha_home_portal/page_home.yaml", encoding="utf-8").read()
+          + open("ui_ha_home_portal/page_scene.yaml", encoding="utf-8").read()
+          + open("ui_ha_home_portal/page_music.yaml", encoding="utf-8").read()
+          + open("ui_ha_home_portal/page_overview.yaml", encoding="utf-8").read()
           + open("ha-home-portal.yaml", encoding="utf-8").read()
           + open("board/es3c35p.yaml", encoding="utf-8").read()))
 print("[9] 全部用到的码点均在白名单:", used <= c, sorted(used - c) or "")
 
 # ℃/当前室温/除湿/关机 中文字覆盖
 for ch in "当前室温除湿关机制冷制热设定":
-    assert ch in fy or ch in open("ui_hph/fonts.yaml", encoding="utf-8").read()
+    assert ch in fy or ch in open("ui_ha_home_portal/fonts.yaml", encoding="utf-8").read()
 print("[10] 中文覆盖: OK")

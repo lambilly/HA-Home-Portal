@@ -6,7 +6,7 @@
 #     主线程被无谓重绘占满，触摸响应明显变慢。
 #     现全部改为「值变化才刷新」：静态时每秒 0 次 LVGL 写操作。
 #   动态文本统一走 lambda 直接操作，避免在 MQTT 回调里碰 LVGL 对象。
-#   字体表由主配置 font: !include ui_hph/fonts.yaml 引入
+#   字体表由主配置 font: !include ui_ha_home_portal/fonts.yaml 引入
 # ==========================================================
 
 interval:

@@ -1,4 +1,4 @@
-# HPH 字体表（主配置 font: !include ui_hph/fonts.yaml）
+# HPH 字体表（主配置 font: !include ui_ha_home_portal/fonts.yaml）
 # CJK 字表由 HPH 全部配置文本自动去重生成，新增中文文案后重跑生成即可
 - file: "fonts/NotoSansSC-SemiBold.ttf"
   id: ui_font_small

@@ -22,7 +22,7 @@
 ├── hph-screen-test.yaml    # 阶段一点屏测试固件
 ├── board/es3c35p.yaml      # 板级配置（换板只改这一处 !include）
 ├── components/st77922_hph/ # 自定义 ST77922 QSPI 显示+触摸 ESPHome 组件
-├── ui_hph/                 # LVGL UI 页面（YAML）+ 字体表
+├── ui_ha_home_portal/                 # LVGL UI 页面（YAML）+ 字体表
 ├── include/                # C++ 头文件（通知存储、GB2312 字符集）
 ├── ha/                     # HA packages、脚本、场景、Lovelace 卡片
 ├── fonts/                  # Noto Sans SC + Material Design Icons
