@@ -95,7 +95,7 @@ lvgl:
                   width: 116
                   height: 4
                   radius: 4
-                  bg_color: 0xFFD54F
+                  bg_color: 0x59D98B
                   border_width: 0
                   outline_width: 0
               - label:
@@ -103,7 +103,7 @@ lvgl:
                   y: -6
                   text: "\U000F0826"
                   text_font: mdi_icons_44
-                  text_color: 0xFFD54F
+                  text_color: 0x59D98B
               - label:
                   align: center
                   y: 34
@@ -287,7 +287,7 @@ lvgl:
                   width: 116
                   height: 4
                   radius: 4
-                  bg_color: 0x59D98B
+                  bg_color: 0xFFD54F
                   border_width: 0
                   outline_width: 0
               - label:
@@ -295,7 +295,7 @@ lvgl:
                   y: -6
                   text: "\U000F0FB0"
                   text_font: mdi_icons_44
-                  text_color: 0x59D98B
+                  text_color: 0xFFD54F
               - label:
                   align: center
                   y: 34

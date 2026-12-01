@@ -42,7 +42,7 @@ lvgl:
                   align: center
                   text: "\U000F0141"
                   text_font: mdi_icons_36
-                  text_color: 0xFFD54F
+                  text_color: 0x59D98B
 
         # 页面标题（返回键右侧，颜色同首页按键）
         - label:
@@ -51,7 +51,7 @@ lvgl:
             y: 12
             text: "快捷"
             text_font: ui_font_medium
-            text_color: 0xFFD54F
+            text_color: 0x59D98B
         - label:
             id: scene_datetime
             align: top_mid

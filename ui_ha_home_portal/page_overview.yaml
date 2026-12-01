@@ -46,7 +46,7 @@ lvgl:
             y: 12
             text: "概览"
             text_font: ui_font_medium
-            text_color: 0x59D98B
+            text_color: 0xFFD54F
         - label:
             id: overview_datetime
             align: top_mid
