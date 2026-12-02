@@ -7,9 +7,9 @@
 # ==========================================================
 
 external_components:
-  # 组件放在 esphome/components/st77922_hph（与现网其他项目共用 components 目录），
-  # 目录名特意加 _hph 后缀，避免覆盖 /config/esphome/components/st77922_touch 下
-  # 其他在用项目的同名触摸组件（两边版本不同）
+  # 组件放在 esphome/components/st77922_hph（components 根目录，与其他组件共用），
+  # 目录名加 _hph 后缀以与旧 st77922_touch 区分；旧 st77922_touch 组件已于
+  # 2026-12-03 确认无任何项目引用后删除
   - source:
       type: local
       path: components

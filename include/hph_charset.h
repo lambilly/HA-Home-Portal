@@ -1,5 +1,5 @@
 // ==========================================================
-// notify_charset.h —— 自动生成，勿手改
+// hph_charset.h —— 自动生成，勿手改
 //   由 .workbuddy/gen_charset_h.py 从 ui_common.yaml 的 ui_font_notify
 //   字形表导出。改了通知字表后重跑该脚本。
 //   BMP 码位 3945 个（uint16 ≈ 7.7KB flash）+ 图标码位 53 个（uint32）。

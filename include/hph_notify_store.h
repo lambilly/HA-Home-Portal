@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-#include "notify_charset.h"   // 自动生成的字形码表（.workbuddy/gen_charset_h.py）
+#include "hph_charset.h"   // 自动生成的字形码表（.workbuddy/gen_charset_h.py）
 
 namespace ns_notify {
 

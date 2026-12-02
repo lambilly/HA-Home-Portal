@@ -35,8 +35,8 @@ esphome:
   name: ha-home-portal
   friendly_name: HA Home Portal
   includes:
-    - include/notify_store.h
-    - include/notify_charset.h
+    - include/hph_notify_store.h
+    - include/hph_charset.h
   on_boot:
     priority: -100
     then:
