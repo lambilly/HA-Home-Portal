@@ -929,11 +929,11 @@ media_player:
     on_idle:
       - lambda: 'id(hph_pa_want) = false;'
       - logger.log: "audio: idle"
-    # 本地提示音（来自 HSR 同款音源；ding 已垫 150ms 静音避开功放开启窗口，
-    #   notify/alarm 同款处理，用 hph_ 前缀文件名避免覆盖 W 盘共享音源）
+    # 本地提示音（音源出自 HSR，均垫 150ms 静音避开功放开启窗口 80~100ms；
+    #   用 hph_ 前缀文件名，与 W 盘共享音源完全隔离，不影响 HSR）
     files:
       - id: snd_ding
-        file: sounds/ding.wav
+        file: sounds/hph_ding.wav
       - id: snd_notify
         file: sounds/hph_notify.wav
       - id: snd_alarm
