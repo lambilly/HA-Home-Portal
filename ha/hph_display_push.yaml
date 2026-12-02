@@ -189,6 +189,10 @@ automation:
             {%- set media_state_cn = {'playing':'播放中','paused':'已暂停','on':'待机','off':'关机','idle':'空闲'} -%}
             {%- set media_state_txt = media_state_cn.get(media_st, media_st) | default('', true) -%}
             {%- set media_title_txt = state_attr(S.media_player | default(''), 'media_title') | default('', true) -%}
+            # 居家模式音量百分比（对齐 HSR）：sensor.ju_jia_mo_shi 的 volume_percent 属性，缺省回落 volume
+            {%- set vol_raw = state_attr(S.mode | default(''), 'volume_percent')
+                              | default(state_attr(S.mode | default(''), 'volume')
+                              | default(none), true) -%}
             {%- set wraw = states(S.weather | default('')) | default('', true) -%}
             {%- set weather_temp = state_attr(S.weather_temp | default(''), 'temperature') | float(none) -%}
             {%- set wmap = {'sunny': '晴', 'clear': '晴', 'clear-night': '晴', 'cloudy': '多云', 'partlycloudy': '多云', 'mostlycloudy': '多云', 'rainy': '小雨', 'showery': '阵雨', 'snowy': '雪', 'sleet': '雨夹雪', 'fog': '雾', 'haze': '霾', 'windy': '风', 'storm': '雷阵雨'} -%}
@@ -301,6 +305,7 @@ automation:
                 "ov_stock":         states(S.stock | default('')) | default('', true),
                 "ov_mode":          states(S.mode | default('')) | default('', true),
                 "ov_activity":      states(S.activity | default('')) | default('', true),
+                "ov_mode_volume":   vol_raw | string | replace('%', '') | float(none),
                 "ov_parking":       states(S.parking | default('')) | default('', true),
                 "ov_dev_a_name":    S.dev_a_name | default('设备 A', true),
                 "ov_dev_b_name":    S.dev_b_name | default('设备 B', true),

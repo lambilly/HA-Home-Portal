@@ -721,12 +721,18 @@ interval:
             else if (mode.find("影音") != std::string::npos) mcol = "FFD54F";
             lv_obj_set_style_text_color(id(home_mode_icon),
                                         lv_color_hex((uint32_t) strtoul(mcol, nullptr, 16)), 0);
+            // 音量百分比（对齐 HSR）：sensor.ju_jia_mo_shi 的 volume_percent 属性，位置在
+            //   模式之后、活动轨迹之前，固定色 蓝 5AA9FF（声音语义色，不与四种模式色撞）；
+            //   属性缺失时不显示（不占位、也不出 --）
+            char vseg[32] = "";
+            if (std::isfinite(id(ov_mode_volume)))
+              snprintf(vseg, sizeof(vseg), " #5AA9FF %.0f%%#", id(ov_mode_volume));
             if (has_mode && has_act)
-              snprintf(buf, sizeof(buf), "#%s %s# #FFFFFF %s#", mcol, mode.c_str(), act.c_str());
+              snprintf(buf, sizeof(buf), "#%s %s#%s #FFFFFF %s#", mcol, mode.c_str(), vseg, act.c_str());
             else if (has_act)
-              snprintf(buf, sizeof(buf), "#FFFFFF %s#", act.c_str());
+              snprintf(buf, sizeof(buf), "%s #FFFFFF %s#", vseg[0] ? vseg + 1 : "", act.c_str());
             else if (has_mode)
-              snprintf(buf, sizeof(buf), "#%s %s# #757575 --#", mcol, mode.c_str());
+              snprintf(buf, sizeof(buf), "#%s %s#%s #757575 --#", mcol, mode.c_str(), vseg);
             else
               snprintf(buf, sizeof(buf), "#FFFFFF 居家模式# #757575 --#");
             lv_label_set_text(id(home_mode_label), buf);

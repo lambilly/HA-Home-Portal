@@ -202,6 +202,8 @@ mqtt:
           if (x["ov_stock"].is<const char *>()) id(ov_stock) = x["ov_stock"].as<const char *>();
           if (x["ov_mode"].is<const char *>()) id(ov_mode) = x["ov_mode"].as<const char *>();
           if (x["ov_activity"].is<const char *>()) id(ov_activity) = x["ov_activity"].as<const char *>();
+          if (x["ov_mode_volume"].is<float>())     id(ov_mode_volume) = x["ov_mode_volume"].as<float>();
+          else                                     id(ov_mode_volume) = NAN;
           if (x["ov_parking"].is<const char *>()) id(ov_parking) = x["ov_parking"].as<const char *>();
           if (x["ov_dev_a_name"].is<const char *>()) id(ov_dev_a_name) = x["ov_dev_a_name"].as<const char *>();
           if (x["ov_dev_b_name"].is<const char *>()) id(ov_dev_b_name) = x["ov_dev_b_name"].as<const char *>();
@@ -741,6 +743,11 @@ globals:
     type: std::string
     restore_value: false
     initial_value: '""'
+  # 居家模式音量百分比（对齐 HSR mode_volume；NAN=无数据，UI 不显示该段）
+  - id: ov_mode_volume
+    type: float
+    restore_value: false
+    initial_value: 'NAN'
   - id: ov_parking
     type: std::string
     restore_value: false
