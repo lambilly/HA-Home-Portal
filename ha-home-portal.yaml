@@ -360,6 +360,11 @@ globals:
     type: float
     restore_value: false
     initial_value: '0.80'
+  # ding 播放前的媒体音量暂存（hph_play_ack 播完恢复）
+  - id: hph_ack_saved_vol
+    type: float
+    restore_value: false
+    initial_value: '0.80'
   - id: hph_last_touch_ms
     type: uint32_t
     restore_value: false
@@ -942,9 +947,6 @@ uart:
 
 sensor:
   - platform: debug
-    free:
-      id: hph_free_heap
-      name: "Free Heap"
     loop_time:
       id: hph_loop_time
       name: "Loop Time"
@@ -1145,12 +1147,22 @@ script:
 
   # 本地提示音（DING.wav）：ASR 唤醒 / HA cmd/ack 时的反馈音
   #   直接走 announcement 管线（media_player 已配 files: snd_ding）
+  #   播放前把音量顶到上限（volume_max 80% 钳位），避免当前媒体音量偏低导致 ding 声小；
+  #   播完恢复原音量，不影响音乐/TTS 的音量设定
   - id: hph_play_ack
     mode: restart
     then:
+      - lambda: 'id(hph_ack_saved_vol) = id(hph_speaker_media).volume;'
+      - media_player.volume_set:
+          id: hph_speaker_media
+          volume: 1.0
       - media_player.speaker.play_on_device_media_file:
           media_file: snd_ding
           announcement: true
+      - delay: 1500ms
+      - media_player.volume_set:
+          id: hph_speaker_media
+          volume: !lambda 'return id(hph_ack_saved_vol);'
 
   # ASR 指令统一调度：串口 ASR-PRO 与 MQTT cmd/asr 远程入口共用同一套逻辑（移植自 HSR）
   #   全量上报 MQTT esphome/ha-home-portal/asr；PAGE_* 切页（熄屏先唤醒）；SCREEN_SLEEP 熄屏
