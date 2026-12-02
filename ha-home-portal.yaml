@@ -920,14 +920,16 @@ media_player:
     on_idle:
       - lambda: 'id(hph_pa_want) = false;'
       - logger.log: "audio: idle"
-    # 本地提示音（P3 反馈 ding.wav，来自 HSR 同款音源）
+    # 本地提示音 ding.wav（来自 HSR 同款音源）
     files:
       - id: snd_ding
         file: sounds/ding.wav
 
 # ==========================================================
-# ASR-PRO 语音模块（天问核心板，贴屏背面接 P3 扩展口）
-#   接线：P3 pin1 3V3→核心板 3V3 / pin2 GND / pin3 IO46→核心板 RX / pin4 IO45←核心板 TX
+# ASR-PRO 语音模块（天问核心板，贴屏背面接底板「外接接口」中的 P3 扩展IO口）
+#   注意：P3 是扩展IO口（IO45/IO46），不是 P2 串口（IO43/IO44，留给刷机）。
+#   通信走 UART 协议，但由 ESP32-S3 GPIO 矩阵把 IO45/46 映射为 uart 外设实现，
+#   物理口仍是扩展IO。接线：P3 pin1 3V3→核心板 3V3 / pin2 GND / pin3 IO46→核心板 RX / pin4 IO45←核心板 TX
 #   供电取 P3 的 3.3V（ME6217 500mA，只识别不接喇叭足够）；波特率 115200，
 #   天问Block 里串口输出需设为 115200、指令以 \r 结尾（词表从 HSR 移植）
 #   uart_read_line_sensor 按行收指令；指令表见 HSR hardware/天问ASR-PRO接入方案.md
