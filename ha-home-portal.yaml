@@ -909,7 +909,7 @@ media_player:
       sample_rate: 48000
       num_channels: 1
     volume_initial: 0.8
-    volume_max: 100%
+    volume_max: 80%
     task_stack_in_psram: true
     on_play:
       - lambda: 'id(hph_pa_want) = true;'
@@ -1051,7 +1051,9 @@ interval:
           qos: 1
           payload: "1"
   # PA 上电时序：驱动 RUNNING 后等 80ms 再开功放，消除起播爆音
-  - interval: 100ms
+  #   巡检 20ms：把实际开启窗口收窄到 80~100ms（原 100ms 巡检会拖到 100~200ms，
+  #   导致 ding.wav 短促的第一响被吃掉）
+  - interval: 20ms
     then:
       - lambda: |-
           if (!id(hph_pa_want)) {
