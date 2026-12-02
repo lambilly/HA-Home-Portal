@@ -1205,14 +1205,21 @@ script:
                 topic: ${topic_root}/asr
                 payload: !lambda 'return asrtext;'
                 qos: 1
-      # --- 唤醒词：响 ding + 点亮屏幕（兼容 asrpro:listening 与 LISTEN）---
+      # --- 反馈音：非 idle 行都嘀一声（复刻 HSR「每条指令都嘀」，2026-12-03）---
+      #   idle 是 ASR-PRO 的空闲行，静默；其余行（listening/真实指令/远程指令）均响 ding
       - if:
           condition:
-            lambda: 'return asrtext == "LISTEN" || asrtext.find("LISTEN") != std::string::npos || asrtext.find("listening") != std::string::npos;'
+            lambda: 'return asrtext.find("idle") == std::string::npos && asrtext.find_first_not_of(" \r\n\t") != std::string::npos;'
           then:
             - script.execute:
                 id: hph_play_ack
                 ack: 'ding'
+      # --- 唤醒词：点亮屏幕（兼容 asrpro:listening 与 LISTEN）---
+      #   ding 已由上面的「非 idle 行统一反馈」处理，这里只负责亮屏
+      - if:
+          condition:
+            lambda: 'return asrtext == "LISTEN" || asrtext.find("LISTEN") != std::string::npos || asrtext.find("listening") != std::string::npos;'
+          then:
             - if:
                 condition:
                   lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
