@@ -14,6 +14,9 @@ external_components:
       type: local
       path: components
     components: [st77922_hph]
+  # ASR-PRO 串口按行收指令（与 HSR 同款组件）
+  - source: github://MexHigh/ESPHome-UART-Read-Line-Sensor
+    components: [uart_read_line_sensor]
 
 esp32:
   board: esp32-s3-devkitc-1

@@ -28,3 +28,13 @@ mqtt:
       device:
         identifiers: [hph_remote]
         name: "HA Home Portal MQTT"
+
+    # 外出时的语音指令：屏固件把串口 ASR-PRO 的原始行（不滤行）发到该主题，
+    #   与 HSR 同款；NR / 自动化只订阅这一个数据源
+    - name: "ASR CMD"
+      unique_id: hph_display_asr_cmd
+      state_topic: esphome/ha-home-portal/asr
+      icon: mdi:account-voice
+      device:
+        identifiers: [hph_remote]
+        name: "HA Home Portal MQTT"

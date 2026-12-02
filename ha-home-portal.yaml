@@ -1,9 +1,9 @@
 # ==========================================================
 # HPH (HA Home Portal) — 可移动全屋简控屏
-#   硬件：ES3C35P，板级配置见 board/es3c35p.yaml
+#   硬件：ES3C35P，板级配置见 board/es3c35p.yaml；ASR-PRO 核心板接 P3 扩展口（IO45/IO46）
 #   MQTT 统一根 esphome/ha-home-portal，方向由路径语义区分：
-#     cmd/   = HA → 屏   frame / notify / light / bright / sleep / autosleep / wake
-#     state/ = 屏 → HA   status / logs / heartbeat / free_heap / set
+#     cmd/   = HA → 屏   frame / notify / light / bright / sleep / autosleep / wake / ack
+#     state/ = 屏 → HA   status / logs / heartbeat / free_heap / set / asr
 #   UI：两级目录，首页 2 行 6 图标，二级页见 ui_ha_home_portal/
 #   HA 侧配套包见 ha/，实体清单集中在 ha/hph_display_push.yaml 的 SLOT 表
 # ==========================================================
@@ -308,6 +308,19 @@ mqtt:
             if (on) id(hph_auto_sleep).turn_on();
             else    id(hph_auto_sleep).turn_off();
         - script.execute: hph_pub_state
+    # 远程 ASR 入口：HA/NR 发指令原文（PAGE_HOME / LISTEN / SCREEN_SLEEP 等），
+    #   与串口共用 hph_asr_dispatch（HSR 同款设计）
+    - topic: ${topic_cmd}/asr
+      qos: 1
+      then:
+        - script.execute:
+            id: hph_asr_dispatch
+            asrtext: !lambda 'return x;'
+    # 远程提示音：payload 含 ding / notify / alarm，目前仅收录 ding.wav，一律响 ding
+    - topic: ${topic_cmd}/ack
+      qos: 1
+      then:
+        - script.execute: hph_play_ack
 
 # ==========================================================
 # 全局状态：UI 状态 + 下行数据帧落地 + 控件本地数值
@@ -907,6 +920,25 @@ media_player:
     on_idle:
       - lambda: 'id(hph_pa_want) = false;'
       - logger.log: "audio: idle"
+    # 本地提示音（P3 反馈 ding.wav，来自 HSR 同款音源）
+    files:
+      - id: snd_ding
+        file: sounds/ding.wav
+
+# ==========================================================
+# ASR-PRO 语音模块（天问核心板，贴屏背面接 P3 扩展口）
+#   接线：P3 pin1 3V3→核心板 3V3 / pin2 GND / pin3 IO46→核心板 RX / pin4 IO45←核心板 TX
+#   供电取 P3 的 3.3V（ME6217 500mA，只识别不接喇叭足够）；波特率 115200，
+#   天问Block 里串口输出需设为 115200、指令以 \r 结尾（词表从 HSR 移植）
+#   uart_read_line_sensor 按行收指令；指令表见 HSR hardware/天问ASR-PRO接入方案.md
+# ==========================================================
+uart:
+  - id: asr_uart
+    rx_pin: GPIO45        # P3 pin4 ← ASR-PRO TX
+    tx_pin: GPIO46        # P3 pin3 → ASR-PRO RX
+    baud_rate: 115200
+    parity: NONE
+    stop_bits: 1
 
 sensor:
   - platform: debug
@@ -947,6 +979,21 @@ text_sensor:
       name: "WiFi SSID"
     bssid:
       name: "WiFi BSSID"
+  # ASR-PRO 串口指令（按行收，\r 行尾）。internal 不走 Native API；
+  #   指令统一发 MQTT esphome/ha-home-portal/asr，HA 侧建 MQTT 实体
+  #   sensor.ha_home_portal_mqtt_asr_cmd，NR / 自动化只订阅这一个数据源（与 HSR 一致）
+  - platform: uart_read_line_sensor
+    id: hph_asr_cmd
+    name: "ASR CMD"
+    icon: mdi:account-voice
+    internal: true
+    uart_id: asr_uart
+    # 不过滤：asrpro:idle / asrpro:listening / 真实指令全进调度，匹配不上的行被忽略
+    on_value:
+      then:
+        - script.execute:
+            id: hph_asr_dispatch
+            asrtext: !lambda 'return x;'
 
 # 本机 5 项设置（cmd/* 下发到这里，状态由 hph_pub_state 回发）
 number:
@@ -1095,3 +1142,187 @@ script:
       - light.turn_on:
           id: lcd_backlight
           brightness: !lambda 'return id(hph_saved_brightness);'
+
+  # 本地提示音（DING.wav）：ASR 唤醒 / HA cmd/ack 时的反馈音
+  #   直接走 announcement 管线（media_player 已配 files: snd_ding）
+  - id: hph_play_ack
+    mode: restart
+    then:
+      - media_player.speaker.play_on_device_media_file:
+          media_file: snd_ding
+          announcement: true
+
+  # ASR 指令统一调度：串口 ASR-PRO 与 MQTT cmd/asr 远程入口共用同一套逻辑（移植自 HSR）
+  #   全量上报 MQTT esphome/ha-home-portal/asr；PAGE_* 切页（熄屏先唤醒）；SCREEN_SLEEP 熄屏
+  - id: hph_asr_dispatch
+    mode: restart
+    parameters:
+      asrtext: string
+    then:
+      # --- 全量上报 MQTT（不滤行，ASR CMD 实体完整呈现交互过程，与 HSR 一致）---
+      - if:
+          condition:
+            lambda: 'return asrtext.find_first_not_of(" \r\n\t") != std::string::npos;'
+          then:
+            - mqtt.publish:
+                topic: ${topic_root}/asr
+                payload: !lambda 'return asrtext;'
+                qos: 1
+      # --- 唤醒词：响 ding + 点亮屏幕（兼容 asrpro:listening 与 LISTEN）---
+      - if:
+          condition:
+            lambda: 'return asrtext == "LISTEN" || asrtext.find("LISTEN") != std::string::npos || asrtext.find("listening") != std::string::npos;'
+          then:
+            - script.execute: hph_play_ack
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+      # --- 切页（熄屏时先唤醒再切）---
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_HOME";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: home_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_SCENE";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: scene_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_LIGHT";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: light_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_CURTAIN";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: curtain_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_CLIMATE";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: climate_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_MUSIC";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: music_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_OVERVIEW" || asrtext == "PAGE_DASH";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: overview_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_NET";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: network_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_SYS";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: system_page
+      - if:
+          condition:
+            lambda: 'return asrtext == "PAGE_NOTIFY";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
+                then:
+                  - script.execute: wake_screen
+            - if:
+                condition:
+                  lambda: 'return id(lvgl_ready);'
+                then:
+                  - lvgl.page.show: notify_page
+      # --- 熄屏 ---
+      - if:
+          condition:
+            lambda: 'return asrtext == "SCREEN_SLEEP";'
+          then:
+            - script.execute: sleep_screen
