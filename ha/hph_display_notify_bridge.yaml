@@ -2,9 +2,9 @@
 # HPH (HA Home Portal) — 通知桥
 #   屏订阅 esphome/ha-home-portal/cmd/notify（QoS1，不 retain）
 #   提供两条入口：
-#     1) script.hph_notify_to_screen(title, message) —— 其他自动化直接调用
-#     2) 触发 hph_notify 事件（event_data 里带 title / message）
-#   载荷 {title,message,ts}，也支持屏端把纯文本当正文
+#     1) script.hph_notify_to_screen(title, message) —— 带标题，其他自动化直接调用
+#     2) 触发 hph_notify / hph_screen_notify 事件（event_data 里带 title / message）
+#   载荷用 to_json 生成，避免引号/换行转义把 JSON 弄坏；也兼容纯文本正文
 # ==========================================================
 
 script:
@@ -25,21 +25,23 @@ script:
           qos: 1
           retain: false
           payload: >-
-            {"title": "{{ title | default('通知') | replace('"', '\\"') }}",
-             "message": "{{ message | default('') | replace('"', '\\"') | replace('\n', ' ') }}",
-             "ts": {{ as_timestamp(now()) | int }}}
+            {{ {"title": title | default('通知'),
+                "message": message | default(''),
+                "ts": now() | as_timestamp | int} | to_json }}
 
 automation:
   - id: hph_notify_event_bridge
     alias: "HPH: 转发 hph_notify 事件到屏幕"
     description: >-
-      在任意自动化里用 action: event / event_type: hph_notify /
-      event_data: {title: ..., message: ...} 即可转发
+      在任意自动化里用 action: event / event_type: hph_notify
+      （或 hph_screen_notify）/ event_data: {title: ..., message: ...} 即可转发
     mode: queued
     max: 10
     triggers:
       - trigger: event
         event_type: hph_notify
+      - trigger: event
+        event_type: hph_screen_notify
     actions:
       - action: script.hph_notify_to_screen
         data:

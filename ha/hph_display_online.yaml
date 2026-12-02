@@ -2,8 +2,8 @@
 # HPH (HA Home Portal) — 在线状态与心跳
 #   LWT：ESPHome 自动发布 <topic_prefix>/status（online / offline），
 #        即 esphome/ha-home-portal/status，落在根下，不与自定义 state/ 命名空间冲突
-#   心跳：屏每 45s 发一次 esphome/ha-home-portal/state/heartbeat（payload=1），
-#        可用该 sensor 的 last_updated 做「超过 45s 无心跳 = 离线」
+#   心跳：屏每 30s 发一次 esphome/ha-home-portal/state/heartbeat（payload=1），
+#        可用该 sensor 的 last_updated 做「超过 30s 无心跳 = 离线」
 #        （与 HSR 统一；内存观察走固件 debug sensor 的 Free Heap 实体）
 # ==========================================================
 

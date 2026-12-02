@@ -1051,9 +1051,9 @@ switch:
     restore_mode: ALWAYS_OFF
 
 interval:
-  # 心跳：45s 无消息即判离线（HA 侧 online 包据此刷新）
+  # 心跳：30s 无消息即判离线（HA 侧 online 包据此刷新，与 HSR 同款 30s）
   #   与 HSR 统一：固定 payload=1，纯心跳脉冲；内存观察走 debug sensor 的 Free Heap 实体
-  - interval: 45s
+  - interval: 30s
     then:
       - mqtt.publish:
           topic: ${topic_state}/heartbeat
