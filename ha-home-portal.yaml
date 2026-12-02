@@ -322,7 +322,9 @@ mqtt:
     - topic: ${topic_cmd}/ack
       qos: 1
       then:
-        - script.execute: hph_play_ack
+        - script.execute:
+            id: hph_play_ack
+            ack: !lambda 'return x;'
 
 # ==========================================================
 # 全局状态：UI 状态 + 下行数据帧落地 + 控件本地数值
@@ -927,10 +929,15 @@ media_player:
     on_idle:
       - lambda: 'id(hph_pa_want) = false;'
       - logger.log: "audio: idle"
-    # 本地提示音 ding.wav（来自 HSR 同款音源）
+    # 本地提示音（来自 HSR 同款音源；ding 已垫 150ms 静音避开功放开启窗口，
+    #   notify/alarm 同款处理，用 hph_ 前缀文件名避免覆盖 W 盘共享音源）
     files:
       - id: snd_ding
         file: sounds/ding.wav
+      - id: snd_notify
+        file: sounds/hph_notify.wav
+      - id: snd_alarm
+        file: sounds/hph_alarm.wav
 
 # ==========================================================
 # ASR-PRO 语音模块（天问核心板，贴屏背面接底板「外接接口」中的 P3 扩展IO口）
@@ -1151,14 +1158,36 @@ script:
           id: lcd_backlight
           brightness: !lambda 'return id(hph_saved_brightness);'
 
-  # 本地提示音（DING.wav）：ASR 唤醒 / HA cmd/ack 时的反馈音
-  #   直接走 announcement 管线（media_player 已配 files: snd_ding）
+  # 本地提示音播报（对齐 HSR hsr_play_ack 三载荷）：HA 发 ${topic_cmd}/ack，
+  #   payload: ding / notify / alarm（含即匹配，其它值按 ding）
+  #   走 announcement 管线（不打断媒体播放）；音源已垫 150ms 静音，
+  #   落在功放开启窗口（80~100ms）之后，短音不会漏响
   - id: hph_play_ack
     mode: restart
+    parameters:
+      ack: string
     then:
-      - media_player.speaker.play_on_device_media_file:
-          media_file: snd_ding
-          announcement: true
+      - if:
+          condition:
+            lambda: 'return ack.find("notify") != std::string::npos;'
+          then:
+            - media_player.speaker.play_on_device_media_file:
+                media_file: snd_notify
+                announcement: true
+      - if:
+          condition:
+            lambda: 'return ack.find("alarm") != std::string::npos;'
+          then:
+            - media_player.speaker.play_on_device_media_file:
+                media_file: snd_alarm
+                announcement: true
+      - if:
+          condition:
+            lambda: 'return ack.find("notify") == std::string::npos && ack.find("alarm") == std::string::npos;'
+          then:
+            - media_player.speaker.play_on_device_media_file:
+                media_file: snd_ding
+                announcement: true
 
   # ASR 指令统一调度：串口 ASR-PRO 与 MQTT cmd/asr 远程入口共用同一套逻辑（移植自 HSR）
   #   全量上报 MQTT esphome/ha-home-portal/asr；PAGE_* 切页（熄屏先唤醒）；SCREEN_SLEEP 熄屏
@@ -1181,7 +1210,9 @@ script:
           condition:
             lambda: 'return asrtext == "LISTEN" || asrtext.find("LISTEN") != std::string::npos || asrtext.find("listening") != std::string::npos;'
           then:
-            - script.execute: hph_play_ack
+            - script.execute:
+                id: hph_play_ack
+                ack: 'ding'
             - if:
                 condition:
                   lambda: 'return id(hph_screen_off) && id(lvgl_ready);'
