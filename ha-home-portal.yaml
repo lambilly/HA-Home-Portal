@@ -889,7 +889,7 @@ audio_dac:
   - platform: es8311
     id: hph_es8311_dac
     i2c_id: touch_i2c
-    sample_rate: 48000
+    sample_rate: 16000
     bits_per_sample: 16bit
     use_mclk: true
     use_microphone: false
@@ -902,7 +902,7 @@ speaker:
     dac_type: external
     audio_dac: hph_es8311_dac
     i2s_dout_pin: GPIO15
-    sample_rate: 48000
+    sample_rate: 16000
     bits_per_sample: 16bit
     channel: mono
     buffer_duration: 200ms
@@ -915,7 +915,7 @@ media_player:
     announcement_pipeline:
       speaker: hph_spk_out
       format: NONE
-      sample_rate: 48000
+      sample_rate: 16000
       num_channels: 1
     volume_initial: 0.8
     volume_max: 80%
