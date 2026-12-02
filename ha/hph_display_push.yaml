@@ -189,7 +189,7 @@ automation:
             {%- set media_state_cn = {'playing':'播放中','paused':'已暂停','on':'待机','off':'关机','idle':'空闲'} -%}
             {%- set media_state_txt = media_state_cn.get(media_st, media_st) | default('', true) -%}
             {%- set media_title_txt = state_attr(S.media_player | default(''), 'media_title') | default('', true) -%}
-            # 居家模式音量百分比（对齐 HSR）：sensor.ju_jia_mo_shi 的 volume_percent 属性，缺省回落 volume
+            {# 居家模式音量百分比（对齐 HSR）：sensor.ju_jia_mo_shi 的 volume_percent 属性，缺省回落 volume #}
             {%- set vol_raw = state_attr(S.mode | default(''), 'volume_percent')
                               | default(state_attr(S.mode | default(''), 'volume')
                               | default(none), true) -%}
