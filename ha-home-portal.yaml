@@ -940,18 +940,18 @@ media_player:
         file: sounds/hph_alarm.wav
 
 # ==========================================================
-# ASR-PRO 语音模块（天问核心板，贴屏背面接底板「外接接口」中的 P3 扩展IO口）
-#   注意：P3 是扩展IO口（IO45/IO46），不是 P2 串口（IO43/IO44，留给刷机）。
-#   通信走 UART 协议，但由 ESP32-S3 GPIO 矩阵把 IO45/46 映射为 uart 外设实现，
-#   物理口仍是扩展IO。接线：P3 pin1 3V3→核心板 3V3 / pin2 GND / pin3 IO46→核心板 RX / pin4 IO45←核心板 TX
-#   供电取 P3 的 3.3V（ME6217 500mA，只识别不接喇叭足够）；波特率 115200，
-#   天问Block 里串口输出需设为 115200、指令以 \r 结尾（词表从 HSR 移植）
+# ASR-PRO 语音模块（天问核心板，贴屏背面接底板「外接接口」中的 P2 串口口）
+#   2026-12-03 由 P3 扩展IO 迁至 P2 串口：IO45/46 是 strapping pin（决定 flash 电压/JTAG），
+#   断电冷启动时 ASR-PRO 拉这两脚电平会导致 ESP32 采样错误→boot loop/卡死；
+#   IO43/44 非 strapping，彻底避开。logger 走 USB_SERIAL_JTAG，UART0(IO43/44) 完全空闲。
+#   接线：P2 pin1 +5V→核心板 5V（板载 LDO 降 3.3V）/ pin2 GND / pin3 IO43(TXD0)→核心板 RX / pin4 IO44(RXD0)←核心板 TX
+#   波特率 115200，天问Block 串口输出需设为 115200、指令以 \r 结尾（词表从 HSR 移植）
 #   uart_read_line_sensor 按行收指令；指令表见 HSR hardware/天问ASR-PRO接入方案.md
 # ==========================================================
 uart:
   - id: asr_uart
-    rx_pin: GPIO45        # P3 pin4 ← ASR-PRO TX
-    tx_pin: GPIO46        # P3 pin3 → ASR-PRO RX
+    rx_pin: GPIO44        # P2 pin4 RXD0 ← ASR-PRO TX
+    tx_pin: GPIO43        # P2 pin3 TXD0 → ASR-PRO RX
     baud_rate: 115200
     parity: NONE
     stop_bits: 1
