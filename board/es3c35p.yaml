@@ -1,4 +1,6 @@
 # ==========================================================
+# ⚠️ 本仓库已归档：硬件与后续开发已转移到 HA-Mobile-Panel（固件 v2.0.0）
+#    https://github.com/lambilly/HA-Mobile-Panel （板级配置：ha_mobile_panel/board/board_hmp.yaml）
 # HPH (HA Home Portal) 板级配置：ES3C35P
 #   ESP32-S3 N16R8 / 3.5" 320x480 / ST77922 QSPI 四线（无 DC）
 #   ST77922 内置 TDDI 触摸 I2C 0x55 / 背光 IO41 / BOOT IO0

@@ -1,3 +1,10 @@
+> ## ⚠️ 本仓库已归档（Archived）
+>
+> **硬件与后续开发已整体转移到 [HA-Mobile-Panel](https://github.com/lambilly/HA-Mobile-Panel)，固件升级到 v2.0.0**（480×320 横屏 · ESPHome 2026.12 + LVGL 9，同一块 ES3C35P 开发板）。
+> 本仓库仅保留 **1.0 版**历史资料供查阅，不再更新；板级硬件资料（硬件清单 / 引脚 /  ST77922 驱动）请到新仓库获取：`ha_mobile_panel/board/board_hmp.yaml`、`ha_mobile_panel/components/st77922_hmp/`。
+>
+> **This repository is archived.** Hardware and all further development moved to **[HA-Mobile-Panel](https://github.com/lambilly/HA-Mobile-Panel)** (firmware v2.0.0). This repo keeps the 1.0 history for reference only.
+
 <div align="center">
 
 # HA Home Portal
@@ -16,6 +23,8 @@
 ---
 
 ## 项目简介
+
+> 📌 **硬件去向**：本项目使用的 ES3C35P 开发板及配套硬件资料已随固件 2.0.0 一起转入 **[HA-Mobile-Panel](https://github.com/lambilly/HA-Mobile-Panel)**；本仓库（1.0）中的硬件清单与 `board/es3c35p.yaml` 仍是同一块板子的参考。
 
 HA Home Portal（简称 **HPH**）是针对微雪 3.5 寸 ESP32-S3 触控屏开发板（LCDWIKI ES3C35P）开发、运行 ESPHome 的 3.5 寸触控面板，通过 MQTT 与 Home Assistant 双向联动。整套系统由三部分组成：
 
@@ -136,6 +145,8 @@ cp secrets.yaml.example secrets.yaml
 | 其他 | WS2812 指示灯、电池 ADC 采样 |
 
 > 板级手册、原理图、引脚表请从 LCDWIKI / 微雪产品页下载（版权原因本仓库不收录）。
+>
+> ⚠️ **本仓库已归档**：该硬件现由 [HA-Mobile-Panel](https://github.com/lambilly/HA-Mobile-Panel)（固件 v2.0.0）继续开发，最新板级配置见其 `ha_mobile_panel/board/board_hmp.yaml`。
 
 ## 开发与校验
 
